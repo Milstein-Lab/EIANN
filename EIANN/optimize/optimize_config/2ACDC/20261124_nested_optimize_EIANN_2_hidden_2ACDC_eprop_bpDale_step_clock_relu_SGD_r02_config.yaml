@@ -69,10 +69,10 @@ bounds:
         - 0.01
         - 0.99
     tau: # voltage tau in substeps; 60 keeps ~78% per env step at forward_steps 15 (cue memory)
-        - 1.
+        - 10.
         - 100.
     trace_tau: # e-prop trace tau in env steps (trace_clock: step), separate from the voltage tau
-        - 1.
+        - 10.
         - 100.
 default_params:
 kwargs:
@@ -122,7 +122,7 @@ stages:
       compute_features: compute_features
       filter_features: filter_features
       get_objectives: get_objectives
-optimization_title: EIANN_2_hidden_2ACDC_eprop_bpDale_step_clock_relu_SGD
+optimization_title: EIANN_2_hidden_2ACDC_eprop_bpDale_step_clock_relu_SGD_r02
 x0:
     H_E_E_learning_rate: 0.842381991001941
     Output_E_E_learning_rate: 0.0619887582286052

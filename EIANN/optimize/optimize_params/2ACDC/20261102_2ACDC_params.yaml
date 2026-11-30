@@ -193,36 +193,34 @@ eprop_bpDale_learnedI_relu_SGD:
     tau: 2.818549755943454
 
 eprop_window_bpDale_relu_SGD:
-    #    reward: 0.7325 (5 seeds, nested.analyze, about 118 s per seed); x0, not optimized, needs a cluster
-    #    optimization. Every projection on Eprop_Window (forward_steps 15, backward_steps 3, trace_clock: step);
-    #    eprop_bpDale_learnedI_relu_SGD's x0 plus trace_tau 3 (in steps)
-    H_E_E_learning_rate: 0.07758953807021901
-    Output_E_E_learning_rate: 0.15256869852044858
-    H_E_I_learning_rate: 0.07758953807021901
-    H_I_E_learning_rate: 0.07758953807021901
-    H1_E_Input_E_init_weight_scale: 1.5819896483666573
-    H1_E_H1_E_init_weight_scale: 0.15928377605705749
-    H1_E_H1_I_init_weight_scale: 0.763769065179977
-    H1_I_Input_E_init_weight_scale: 2.5994293536278597
-    H1_I_H1_E_init_weight_scale: 2.2855359518986957
-    H1_I_H1_I_init_weight_scale: 1.013155317660376
-    H2_E_H1_E_init_weight_scale: 0.39996175967461556
-    H2_E_H2_I_init_weight_scale: 0.6684845069283567
-    H2_I_H1_E_init_weight_scale: 0.8546102947930063
-    H2_I_H2_E_init_weight_scale: 0.6417783757686177
-    H2_I_H2_I_init_weight_scale: 1.4312525645420195
-    Output_E_H2_E_init_weight_scale: 3.374220868281835
-    Output_E_Output_I_init_weight_scale: 0.41594491571333786
-    Output_I_H2_E_init_weight_scale: 0.5417812233223569
-    Output_I_Output_E_init_weight_scale: 0.26106307414084623
-    Output_I_Output_I_init_weight_scale: 0.04901211718784201
-    H_I_size: 13.105096756936236
-    Output_I_size: 1.752959928215772
-    epsilon: 0.16416804153820586
-    epsilon_decay: 0.9901643173516512
-    gamma: 0.9284098636510926
-    tau: 2.818549755943454
-    trace_tau: 3.
+    # reward: 1.0
+    H_E_E_learning_rate: 0.8381463941825886
+    Output_E_E_learning_rate: 0.4524183005501107
+    H_E_I_learning_rate: 0.19763966139932784
+    H_I_E_learning_rate: 0.4482909378294897
+    H1_E_Input_E_init_weight_scale: 4.006689834906401
+    H1_E_H1_E_init_weight_scale: 0.24748986680903182
+    H1_E_H1_I_init_weight_scale: 3.739082832099645
+    H1_I_Input_E_init_weight_scale: 2.7043363824329476
+    H1_I_H1_E_init_weight_scale: 2.968074575643216
+    H1_I_H1_I_init_weight_scale: 4.691635423463526
+    H2_E_H1_E_init_weight_scale: 3.06693638780158
+    H2_E_H2_I_init_weight_scale: 4.6539211405769
+    H2_I_H1_E_init_weight_scale: 1.0221907159763675
+    H2_I_H2_E_init_weight_scale: 2.4624355784136154
+    H2_I_H2_I_init_weight_scale: 2.391458079837684
+    Output_E_H2_E_init_weight_scale: 4.492220195535979
+    Output_E_Output_I_init_weight_scale: 0.3600233827529665
+    Output_I_H2_E_init_weight_scale: 6.130682106313852
+    Output_I_Output_E_init_weight_scale: 0.20552722694120884
+    Output_I_Output_I_init_weight_scale: 3.223674349779098
+    H_I_size: 19.504431409713224
+    Output_I_size: 1.5275550781169678
+    epsilon: 0.7316289806499846
+    epsilon_decay: 0.9938411195636954
+    gamma: 0.20782385941541354
+    tau: 13.30453959328193
+    trace_tau: 16.188452274621078
 
 # DPPQL_van_bp_relu_SGD:
 #     #    reward: 0.9615 (5 seeds, nested.analyze; 0.9 to 1.0 per seed); x0, not optimized. Q params from
@@ -428,6 +426,34 @@ eprop_bpDale_step_clock_relu_SGD:
     gamma: 0.9652722339953486
     tau: 6.2881332629798194
     trace_tau: 1.3090031807816196
+
+eprop_bpDale_step_clock_relu_SGD_r02:
+    # reward: 0.7630000000000002
+    H_E_E_learning_rate: 0.48032908080422443
+    Output_E_E_learning_rate: 0.09500106639445233
+    H1_E_Input_E_init_weight_scale: 3.766635916901453
+    H1_E_H1_E_init_weight_scale: 0.7111359116211801
+    H1_E_H1_I_init_weight_scale: 5.672027973096163
+    H1_I_Input_E_init_weight_scale: 0.23288942016902034
+    H1_I_H1_E_init_weight_scale: 1.464207654634868
+    H1_I_H1_I_init_weight_scale: 2.2598522996619574
+    H2_E_H1_E_init_weight_scale: 2.3852846770166227
+    H2_E_H2_I_init_weight_scale: 1.9960853186454672
+    H2_I_H1_E_init_weight_scale: 0.7637510782324505
+    H2_I_H2_E_init_weight_scale: 3.222059226053861
+    H2_I_H2_I_init_weight_scale: 5.083907889269878
+    Output_E_H2_E_init_weight_scale: 0.07265508470994911
+    Output_E_Output_I_init_weight_scale: 0.8883861761570442
+    Output_I_H2_E_init_weight_scale: 3.1975969461865303
+    Output_I_Output_E_init_weight_scale: 5.957606630628837
+    Output_I_Output_I_init_weight_scale: 2.055547945733832
+    H_I_size: 6.777898537357101
+    Output_I_size: 1.414966603108796
+    epsilon: 0.8131543767450071
+    epsilon_decay: 0.9953900976419819
+    gamma: 0.2297575214875891
+    tau: 5.6970208514172525
+    trace_tau: 1.3216585124726636
 
 BTSP_Continuous_step_clock:
     # reward: 0.8075000000000003
