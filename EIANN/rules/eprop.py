@@ -2,6 +2,15 @@ import torch
 from .base_classes import LearningRule
 
 
+def activation_derivative(population, x):
+    """
+    Derivative of a population's (elementwise) activation at x, by autograd: f'(x), same shape as x.
+    """
+    with torch.enable_grad():
+        x = x.detach().requires_grad_()
+        return torch.autograd.grad(population.activation(x).sum(), x)[0]
+
+
 class Eprop(LearningRule):
     """
     Symmetric e-prop (Bellec et al. 2020, https://doi.org/10.1038/s41467-020-17236-y) for networks run one sample at a
@@ -36,6 +45,20 @@ class Eprop(LearningRule):
     timescale (in substeps with trace_clock='substep', in steps with 'step'). Dividing x by trace_tau keeps the trace's
     steady state for constant input at x, the scale of the exact derivative, whatever trace_tau is.
 
+    Adaptive (ALIF) post populations
+    --------------------------------
+    For a projection onto an ALIFPopulation with adaptation_beta != 0, e-prop follows the ALIF neurons of Bellec et al.
+    2020, in their notation (derivation: reinforcement_learning/20261130_alif_eprop_derivation.pdf). Per substep t,
+        v^t = (1 - 1/tau) v^{t-1} + (bias + W x^t) / tau,   z^t = f(v^t - beta a^t),   a^{t+1} = rho a^t + (1 - rho) z^t
+    with rho = 1 - 1/adaptation_tau. The adaptation acts one substep late, and so does its trace eps_a = da/dW (own
+    unit only). With eps_v^t the vector trace above and psi^t = f'(v^t - beta a^t):
+        dh^t/dW     = eps_v^t - beta eps_a^t                            (bracket of the eligibility trace)
+        gradient   += dL/dv^t * dh^t/dW                                 (dL/dv^t = psi^t dL/dz^t)
+        eps_a^{t+1} = rho eps_a^t + (1 - rho) psi^t dh^t/dW             (for the next substep)
+    eps_a depends on the post unit through psi, so it is a matrix (post x pre). It decays with adaptation_tau, so credit
+    can reach weights used long before the loss. The activation must be elementwise. Supported only by Eprop itself (not Eprop_SomaI or Eprop_Window), with trace_clock='substep' when
+    forward_steps > 1 (the adaptation updates every substep).
+
     Requirements: forward_steps == 1 or an explicit trace_clock ('substep', or 'step' as an approximation); somatic
     projections; backward runs on the output of a single step; all trainable projections of the network use Eprop or
     one of its subclasses (Eprop_SomaI, for projections onto populations that reach the loss only through recurrent
@@ -50,14 +73,25 @@ class Eprop(LearningRule):
         projection.weight.requires_grad = True
         self.trace_tau = trace_tau
         self.eligibility_trace = None
+        # ALIF post populations only: eps = da/dW (adaptation_trace) and dh/dW (adapted_trace), both post x pre
+        self.adaptation_trace = None
+        self.adapted_trace = None
         self.accumulated_grad = torch.zeros_like(projection.weight)
 
     def reinit(self):
-        self.eligibility_trace = None
+        self.reset_eligibility_trace()
         self.accumulated_grad.zero_()
 
     def reset_eligibility_trace(self):
         self.eligibility_trace = None
+        self.adaptation_trace = None
+        self.adapted_trace = None
+
+    def post_adapts(self):
+        """
+        Whether the post population is adaptive (ALIFPopulation with adaptation_beta != 0).
+        """
+        return getattr(self.projection.post, 'adaptation_beta', 0.) != 0.
 
     def forward(self):
         """
@@ -76,6 +110,32 @@ class Eprop(LearningRule):
             self.eligibility_trace = pre_activity / tau
         else:
             self.eligibility_trace = (1. - 1. / tau) * self.eligibility_trace + pre_activity / tau
+        if self.post_adapts():
+            self.update_adaptation_trace()
+
+    def update_adaptation_trace(self):
+        """
+        ALIF post populations, after substep t has run and the vector trace has been updated to eps_v^t. Like the
+        adaptation itself (ALIFPopulation), its trace acts one substep late: adaptation_trace holds eps_a^t, the trace
+        of the adaptation a^t that shaped substep t's activity, which was computed at the end of substep t-1. This
+        method
+        1. forms the bracket of substep t's eligibility trace, dh/dW = eps_v^t - beta eps_a^t (adapted_trace), and
+        2. replaces adaptation_trace with eps_a^{t+1}, the trace of the adaptation that will shape substep t+1. It
+           needs only eps_v^t, eps_a^t and psi^t, all known now, because a^{t+1} depends only on substep t.
+        """
+        post = self.projection.post
+        beta = post.adaptation_beta
+        rho = 1. - 1. / post.adaptation_tau
+        # getattr: rules pickled before ALIF support have no such attribute
+        eps_a_t = getattr(self, 'adaptation_trace', None)
+        if eps_a_t is None:
+            # first substep of a sequence: the adaptation starts from zero with the state, independent of the weights
+            eps_a_t = self.eligibility_trace.new_zeros((post.size, self.eligibility_trace.shape[-1]))
+        eps_v_t = self.eligibility_trace
+        self.adapted_trace = eps_v_t.unsqueeze(0) - beta * eps_a_t
+        psi_t = activation_derivative(post, post.adapted_state)
+        eps_a_next = rho * eps_a_t + (1. - rho) * psi_t.unsqueeze(1) * self.adapted_trace
+        self.adaptation_trace = eps_a_next
 
     def signal_target(self):
         """
@@ -86,8 +146,11 @@ class Eprop(LearningRule):
 
     def signal_trace(self):
         """
-        The eligibility trace paired with the learning signal of signal_target.
+        The eligibility trace paired with the learning signal of signal_target: a vector over presynaptic units, or for
+        an ALIF post population, the matrix dh/dW (post x pre).
         """
+        if self.post_adapts():
+            return self.adapted_trace
         return self.eligibility_trace
 
     def weight_target(self):
@@ -114,6 +177,14 @@ class Eprop(LearningRule):
             raise RuntimeError('Eprop: eligibility traces are updated by forward(); run the network with '
                                'EIANN.recurrent_network.RecurrentNetwork.step')
 
+        adapting = [rule for rule in rules if rule.post_adapts()]
+        for rule in adapting:
+            if type(rule) is not Eprop:
+                raise RuntimeError(f'{type(rule).__name__}: projections onto adaptive (ALIF) populations are only '
+                                   f'supported by Eprop ({rule.projection.name})')
+        if adapting and network.forward_steps > 1 and getattr(network, 'trace_clock', None) != 'substep':
+            raise RuntimeError('Eprop: projections onto adaptive (ALIF) populations need trace_clock=\'substep\' '
+                               'when forward_steps > 1 (the adaptation updates every integration substep)')
         if any(isinstance(rule, Eprop_SomaI) for rule in rules):
             Eprop_SomaI.check_network(network, [rule for rule in rules if isinstance(rule, Eprop_SomaI)])
         if any(isinstance(rule, Eprop_Window) for rule in rules):
@@ -134,7 +205,11 @@ class Eprop(LearningRule):
             signal_target, signal_trace = rule.signal_target(), rule.signal_trace()
             learning_signal = None if signal_target is None else grads.get(id(signal_target))
             if learning_signal is not None and signal_trace is not None:
-                rule.accumulated_grad += torch.outer(learning_signal, signal_trace)
+                if signal_trace.ndim == 2:
+                    # per-synapse trace (ALIF post population)
+                    rule.accumulated_grad += learning_signal.unsqueeze(1) * signal_trace
+                else:
+                    rule.accumulated_grad += torch.outer(learning_signal, signal_trace)
             weight_target = rule.weight_target()
             weight_grad = None if weight_target is None else grads.get(id(weight_target))
             if weight_grad is not None:

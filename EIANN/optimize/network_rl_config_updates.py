@@ -32,6 +32,22 @@ def update_tau(x, context):
     context.training_kwargs['tau'] = param_dict['tau']
 
 
+def update_alif(x, context):
+    """
+    Adaptation of every ALIF population (population_type: ALIF, network.py ALIFPopulation) in the layer_config:
+    params alif_beta (adaptation_beta) and alif_tau (adaptation_tau, in integration substeps).
+    """
+    param_dict = param_array_to_dict(x, context.param_names)
+
+    alif_pops = [pop_kwargs for pops in context.layer_config.values() for pop_kwargs in pops.values()
+                 if pop_kwargs.get('population_type') in ('ALIF', 'alif')]
+    if not alif_pops:
+        raise RuntimeError('update_alif: the layer_config has no population with population_type: ALIF')
+    for pop_kwargs in alif_pops:
+        pop_kwargs['adaptation_beta'] = param_dict['alif_beta']
+        pop_kwargs['adaptation_tau'] = param_dict['alif_tau']
+
+
 def update_q_learning_kwargs(x, context):
     param_dict = param_array_to_dict(x, context.param_names)
 

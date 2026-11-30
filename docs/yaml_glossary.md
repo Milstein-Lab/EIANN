@@ -24,6 +24,9 @@ layer_config:
       custom_update: str
       custom_update_kwargs: dict
       output_pop: bool
+      population_type: str
+      adaptation_beta: float
+      adaptation_tau: float
 ```
 
 ### Parameters
@@ -37,6 +40,9 @@ layer_config:
 - `bias_learning_rule`: Callable name for the learning rule applied to the bias.
 - `bias_learning_rule_kwargs`: Additional parameters for the bias learning rule.
 - `output_pop`: Marks this population as the output target for loss calculation.
+- `population_type`: Selects a population class other than the default: "Conv2D", "MaxPool2D", "Flatten" (convnets), or "ALIF" (adaptive population).
+- `adaptation_beta` (ALIF only): Strength of the adaptation. Each substep the activity is `activation(state - adaptation_beta * adaptation)`, and the adaptation is a low-pass of the population's own activity. 0 (default) behaves like the default population.
+- `adaptation_tau` (ALIF only): Time constant of the adaptation, in integration substeps like `tau` (default 1). The adaptation resets with the state unless the state persists.
 
 
 ## 2. Projection Config

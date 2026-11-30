@@ -1,0 +1,228 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+
+\title{E-prop for rate-based ALIF populations\\[2pt]\large Derivation in the notation of Bellec et al.\ (2020)}
+\author{EIANN, \code{EIANN/rules/eprop.py}}
+\date{30 November 2026}
+
+\begin{document}
+\maketitle
+
+\noindent Reference: G.\ Bellec et al., ``A solution to the learning dilemma for recurrent networks of spiking
+neurons'', \emph{Nature Communications} 11, 3625 (2020).
+Throughout, $t$ indexes integration substeps (\code{forward\_steps} of them per environment step), $j$ a
+postsynaptic unit and $i$ a presynaptic unit of one projection with weights $W_{ji}$.
+
+\section{The e-prop framework (Bellec et al.)}
+
+Each neuron $j$ has a hidden state $\mathbf{h}_j^t$ and an observable state $z_j^t$:
+\begin{align}
+  \mathbf{h}_j^t &= M\!\left(\mathbf{h}_j^{t-1},\, \mathbf{z}^{t-1},\, \mathbf{x}^t,\, \mathbf{W}_j\right), &
+  z_j^t &= f\!\left(\mathbf{h}_j^t,\, \mathbf{z}^{t-1},\, \mathbf{x}^t,\, \mathbf{W}_j\right).
+\end{align}
+For every synapse, the \emph{eligibility vector} and \emph{eligibility trace} are
+\begin{align}
+  \boldsymbol{\epsilon}_{ji}^t &= \pd{\mathbf{h}_j^t}{\mathbf{h}_j^{t-1}} \cdot \boldsymbol{\epsilon}_{ji}^{t-1}
+    + \pd{\mathbf{h}_j^t}{W_{ji}}, \label{eq:eps}\\
+  e_{ji}^t &= \pd{z_j^t}{\mathbf{h}_j^t} \cdot \boldsymbol{\epsilon}_{ji}^t, \label{eq:e}
+\end{align}
+where the partial derivatives hold the presynaptic activities fixed: only $W_{ji}$'s effect through neuron $j$'s
+\emph{own} hidden state is followed. The new eligibility vector is built only from the previous one and quantities of
+the current step. The gradient is
+\begin{equation}
+  \frac{dE}{dW_{ji}} = \sum_t \frac{dE}{dz_j^t}\, e_{ji}^t
+  \;\approx\; \sum_t L_j^t\, e_{ji}^t, \qquad L_j^t = \pd{E}{z_j^t}. \label{eq:grad}
+\end{equation}
+The approximation, which is what makes e-prop online, replaces the total derivative $dE/dz_j^t$ (which includes
+effects through other neurons and future time steps) with the partial derivative at time $t$.
+
+\subsection*{Spiking ALIF in the paper}
+The hidden state is $\mathbf{h}_j^t = (v_j^t, a_j^t)^\top$, with threshold $A_j^t = v_\text{th} + \beta a_j^t$ and
+\begin{align}
+  v_j^{t+1} &= \alpha v_j^t + \textstyle\sum_{i} W_{ji} x_i^{t+1} \;(-\, z_j^t v_\text{th}), &
+  z_j^t &= H\!\left(\tfrac{v_j^t - A_j^t}{v_\text{th}}\right), &
+  a_j^{t+1} &= \rho a_j^t + z_j^t .
+\end{align}
+With the pseudo-derivative $\psi_j^t \approx \partial z_j^t/\partial v_j^t$ (so $\partial z_j^t/\partial a_j^t = -\beta\psi_j^t$),
+\eqref{eq:eps}--\eqref{eq:e} give
+\begin{align}
+  \epsilon_{ji,v}^{t+1} &= \alpha\, \epsilon_{ji,v}^t + x_i^{t+1} \quad (= \bar{x}_i^{t+1}, \text{ a low-pass of the presynaptic activity}),\\
+  \epsilon_{ji,a}^{t+1} &= \psi_j^t\, \epsilon_{ji,v}^t + \left(\rho - \psi_j^t \beta\right) \epsilon_{ji,a}^t, \\
+  e_{ji}^t &= \psi_j^t \left(\epsilon_{ji,v}^t - \beta\, \epsilon_{ji,a}^t\right).
+\end{align}
+
+\section{Rate-based ALIF in EIANN, written in the same form}
+
+\code{ALIFPopulation.forward} (\code{EIANN/network.py}) runs, once per substep,
+\begin{align}
+  v_j^t &= \alpha v_j^{t-1} + (1-\alpha)\Big(b_j + \textstyle\sum_i W_{ji} x_i^t\Big),
+    & \alpha &= 1 - 1/\tau, \label{eq:v}\\
+  z_j^t &= f\!\left(v_j^t - \beta a_j^t\right), \label{eq:z}\\
+  a_j^{t+1} &= \rho a_j^t + (1-\rho)\, z_j^t, & \rho &= 1 - 1/\tau_a. \label{eq:a}
+\end{align}
+Here $x_i^t$ is the presynaptic activity that drives $j$ at substep $t$ (the current activity for forward projections,
+the previous substep's for recurrent ones), $f$ is the activation (relu), $v_j^t$ is \code{state},
+$v_j^t - \beta a_j^t$ is \code{adapted\_state}, and $a_j^t$ is the \code{adaptation} \emph{that enters} $z_j^t$, i.e.\
+its value at the start of substep $t$; line~\eqref{eq:a} then overwrites it with $a_j^{t+1}$.
+This indexing matches the paper's: $(v_j^t, a_j^t)$ together produce $z_j^t$.
+
+\paragraph{Differences from the paper's model.}
+(i) Rate units: $\psi_j^t = f'(v_j^t - \beta a_j^t)$ is an exact derivative (0 or 1 for relu), not a pseudo-derivative,
+and there is no reset term. (ii) The bias $b_j$ plays the role of $-v_\text{th}$. (iii) The gains $(1-\alpha)$ and
+$(1-\rho)$ are constant factors: with $(1-\rho)$, $a_j$ is a running average of the rate rather than a spike count,
+so $\beta$ is the fraction of the recent mean rate that is subtracted.
+
+\subsection{Hidden-state transition}
+Substituting \eqref{eq:z} into \eqref{eq:a} and shifting by one, the transition
+$\mathbf{h}_j^t = M(\mathbf{h}_j^{t-1}, \mathbf{x}^t, \mathbf{W}_j)$ is
+\begin{align}
+  v_j^t &= \alpha v_j^{t-1} + (1-\alpha)\Big(b_j + \textstyle\sum_i W_{ji} x_i^t\Big),\\
+  a_j^t &= \rho a_j^{t-1} + (1-\rho)\, f\!\left(v_j^{t-1} - \beta a_j^{t-1}\right).
+\end{align}
+So $a_j^t$ depends only on the previous hidden state, exactly as in the paper.
+
+\subsection{Jacobian and direct term}
+\begin{equation}
+  \pd{\mathbf{h}_j^t}{\mathbf{h}_j^{t-1}} =
+  \begin{pmatrix}
+    \pd{v_j^t}{v_j^{t-1}} & \pd{v_j^t}{a_j^{t-1}}\\[6pt]
+    \pd{a_j^t}{v_j^{t-1}} & \pd{a_j^t}{a_j^{t-1}}
+  \end{pmatrix}
+  =
+  \begin{pmatrix}
+    \alpha & 0\\[2pt]
+    (1-\rho)\,\psi_j^{t-1} & \rho - (1-\rho)\beta\,\psi_j^{t-1}
+  \end{pmatrix},
+  \qquad
+  \pd{\mathbf{h}_j^t}{W_{ji}} =
+  \begin{pmatrix} (1-\alpha)\, x_i^t \\ 0 \end{pmatrix}.
+\end{equation}
+Compare the paper: $\begin{pmatrix}\alpha & 0\\ \psi_j^{t-1} & \rho - \beta\psi_j^{t-1}\end{pmatrix}$ and
+$\begin{pmatrix} x_i^t \\ 0\end{pmatrix}$. The only differences are the constant gains.
+
+\subsection{Eligibility vector}
+From \eqref{eq:eps}, with $\boldsymbol{\epsilon}_{ji}^t = (\epsilon_{ji,v}^t, \epsilon_{ji,a}^t)^\top$ and
+$\boldsymbol{\epsilon}_{ji}^0 = \mathbf{0}$ (states start from zero at the start of a sequence):
+\begin{align}
+  \epsilon_{ji,v}^t &= \alpha\, \epsilon_{ji,v}^{t-1} + (1-\alpha)\, x_i^t, \label{eq:epsv}\\
+  \epsilon_{ji,a}^t &= (1-\rho)\,\psi_j^{t-1}\, \epsilon_{ji,v}^{t-1}
+     + \left(\rho - (1-\rho)\beta\,\psi_j^{t-1}\right) \epsilon_{ji,a}^{t-1} \nonumber\\
+     &= \rho\, \epsilon_{ji,a}^{t-1}
+     + (1-\rho)\,\psi_j^{t-1} \left(\epsilon_{ji,v}^{t-1} - \beta\, \epsilon_{ji,a}^{t-1}\right). \label{eq:epsa}
+\end{align}
+$\epsilon_{ji,v}^t$ does not depend on $j$, so one vector over presynaptic units serves the whole projection. Because
+$\epsilon_{ji,a}^t$ carries $\psi_j$'s history, it depends on both $j$ and $i$ and is a matrix (post $\times$ pre), as in
+the paper.
+
+\subsection{Eligibility trace and gradient}
+The observable state's derivative is $\partial z_j^t/\partial \mathbf{h}_j^t = (\psi_j^t,\; -\beta\psi_j^t)$, so by
+\eqref{eq:e}
+\begin{equation}
+  e_{ji}^t = \psi_j^t \left(\epsilon_{ji,v}^t - \beta\, \epsilon_{ji,a}^t\right), \qquad
+  \frac{dE}{dW_{ji}} \approx \sum_t L_j^t\, e_{ji}^t, \quad L_j^t = \pd{E}{z_j^t}. \label{eq:etrace}
+\end{equation}
+The bracket in \eqref{eq:etrace} is $\partial (v_j^t - \beta a_j^t)/\partial W_{ji}$, the sensitivity of the adapted
+drive; it is the same bracket that appears in \eqref{eq:epsa} one step later.
+
+\section{How the code computes it}
+
+\subsection{Where \texorpdfstring{$\psi$}{psi} goes}
+EIANN's \code{Eprop} takes its learning signal by autograd at the post population's \code{state}, $v_j^t$, not at its
+activity. Since $a_j^t$ does not depend on $v_j^t$,
+\begin{equation}
+  \pd{E}{v_j^t} = \pd{E}{z_j^t}\,\pd{z_j^t}{v_j^t} = \psi_j^t\, L_j^t ,
+  \qquad\text{so}\qquad
+  L_j^t\, e_{ji}^t = \pd{E}{v_j^t} \left(\epsilon_{ji,v}^t - \beta\, \epsilon_{ji,a}^t\right). \label{eq:signal}
+\end{equation}
+The rule therefore stores only the bracket. $\psi$ must still be computed explicitly inside \eqref{eq:epsa}, where it is
+the sensitivity of the adaptation to earlier substeps' drive, which no learning signal at time $t$ supplies
+(\code{activation\_derivative}).
+
+\subsection{One substep, in code order}
+
+\paragraph{The adaptation acts one substep late.} The voltage $v_j^t$ depends on the input $x_i^t$ of the same
+substep, so $\epsilon_{ji,v}^t$ can only be computed once substep $t$ has run. The adaptation that shapes the
+\emph{next} substep, $a_j^{t+1}$, depends only on substep $t$ and earlier \eqref{eq:a}. Its trace follows from
+\eqref{eq:epsa} with every index raised by one,
+\begin{equation}
+  \epsilon_{ji,a}^{t+1} = \rho\, \epsilon_{ji,a}^{t} + (1-\rho)\,\psi_j^{t} \left(\epsilon_{ji,v}^{t} - \beta\, \epsilon_{ji,a}^{t}\right),
+  \label{eq:epsa-next}
+\end{equation}
+and everything on the right is known once substep $t$ has run. So, at the end of substep $t$, the code computes the
+\emph{next} adaptation trace and stores it until substep $t+1$, just as \code{ALIFPopulation} computes and stores
+$a_j^{t+1}$. Nothing is dropped going from \eqref{eq:epsa} to \eqref{eq:epsa-next}: it is the same equation, computed
+one substep later.
+
+\paragraph{Code.} After \code{network.forward} has run substep $t$, \code{Eprop.forward} runs the following, with the
+local variable names of \code{update\_adaptation\_trace}:
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+code & quantity & equation \\
+\midrule
+\code{eligibility\_trace} updated & $\epsilon_{ji,v}^t$ & \eqref{eq:epsv} \\
+\code{eps\_a\_t = adaptation\_trace} (stored at the end of $t-1$) & $\epsilon_{ji,a}^t$ & \\
+\code{adapted\_trace = eps\_v\_t - beta * eps\_a\_t} & $\epsilon_{ji,v}^t - \beta\,\epsilon_{ji,a}^t$ & bracket of \eqref{eq:etrace} \\
+\code{psi\_t = f'(adapted\_state)} & $\psi_j^t$ & \\
+\code{adaptation\_trace = eps\_a\_next} & $\epsilon_{ji,a}^{t+1}$ & \eqref{eq:epsa-next} \\
+\code{accumulated\_grad += dE/dstate * adapted\_trace} (\code{backward}) & $L_j^t e_{ji}^t$ & \eqref{eq:signal} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Timeline of \code{adaptation\_trace}.}
+\begin{center}\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+substep & on entry & used in the gradient & stored on exit \\
+\midrule
+1 & $0$ & $\epsilon_{ji,v}^1 - \beta \cdot 0$ & $\epsilon_{ji,a}^2$ (from $\epsilon_{ji,v}^1$, $\epsilon_{ji,a}^1 = 0$, $\psi_j^1$) \\
+2 & $\epsilon_{ji,a}^2$ & $\epsilon_{ji,v}^2 - \beta\,\epsilon_{ji,a}^2$ & $\epsilon_{ji,a}^3$ (from $\epsilon_{ji,v}^2$, $\epsilon_{ji,a}^2$, $\psi_j^2$) \\
+3 & $\epsilon_{ji,a}^3$ & $\epsilon_{ji,v}^3 - \beta\,\epsilon_{ji,a}^3$ & $\epsilon_{ji,a}^4$ (from $\epsilon_{ji,v}^3$, $\epsilon_{ji,a}^3$, $\psi_j^3$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Special case $\beta = 0$.} Then $\epsilon_{ji,a}$ never enters the bracket, $e_{ji}^t = \psi_j^t
+\epsilon_{ji,v}^t$, and the rule reduces to the original vector \code{Eprop} (the paper's LIF case).
+
+\subsection{Learning signal and clock}
+EIANN uses the \emph{symmetric} learning signal: $\partial E/\partial v_j^t$ is computed by autograd through the actual
+feedforward weights within the substep (the paper's symmetric e-prop, extended to several layers). The loss is read
+only at the last substep of each environment step, so $L_j^t = 0$ on the other substeps. The eligibility vectors must
+still be updated every substep for \eqref{eq:epsv}--\eqref{eq:epsa} to hold, which is why ALIF posts require
+\code{trace\_clock='substep'}.
+
+\section{Why it carries the cue}
+The decay of the eligibility vector is set by the eigenvalues of the Jacobian, which is lower triangular:
+\begin{equation}
+  \lambda_v = \alpha = 1 - \tfrac{1}{\tau}, \qquad
+  \lambda_a = \rho - (1-\rho)\beta\psi_j^{t-1} =
+  \begin{cases} 1 - \tfrac{1}{\tau_a} & \text{unit silent } (\psi = 0)\\[3pt]
+                1 - \tfrac{1+\beta}{\tau_a} & \text{unit active } (\psi = 1,\ \text{relu}). \end{cases}
+\end{equation}
+With $\tau \approx 2.8$ and 5 substeps per environment step, $\epsilon_{ji,v}$ keeps about 11\% per environment step.
+With $\tau_a = 50$ and $\beta = 1$, $\epsilon_{ji,a}$ decays with a time constant of 25--50 substeps (5--10 environment
+steps). Cue input that arrives while $j$ is active is written into $\epsilon_{ji,a}$ through the
+$(1-\rho)\psi_j\epsilon_{ji,v}$ term, and it reaches the lick cell 5--7 environment steps later through the
+$-\beta\epsilon_{ji,a}^t$ term of $e_{ji}^t$.
+
+\section{Numerical check}
+Two tests in \code{tests/test\_reinforcement\_learning.py} check this numerically. Both agree to machine precision.
+\begin{itemize}
+  \item \code{test\_eprop\_alif\_single\_layer\_matches\_bptt}: an adaptive output layer driven only by the input. Every
+  path from a weight to the loss runs through the post unit's own state and adaptation, so
+  \eqref{eq:eps}--\eqref{eq:grad} with the total derivative is exact. The accumulated e-prop update equals full BPTT
+  over the sequence, for $\beta = 0$ and $\beta = 1.5$.
+  \item \code{test\_eprop\_alif\_matches\_reference\_on\_2ACDC\_network}: the full 2ACDC network, compared with a
+  reference that re-simulates each post population with its presynaptic inputs held at their recorded values, so
+  autograd computes exactly the own-unit derivatives.
+\end{itemize}
+
+\end{document}

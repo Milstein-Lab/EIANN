@@ -24,7 +24,8 @@ class RecurrentNetwork(object):
     Rules that take exact gradients within the last backward_steps substeps (start_window, e.g. Eprop_Window) are told
     just before the first of them runs, substep forward_steps - backward_steps, on either clock.
     """
-    state_attributes = ('state', 'activity', 'prev_activity', 'forward_steps_activity')
+    # adaptation and adapted_state: ALIFPopulation only (attributes a population lacks are skipped)
+    state_attributes = ('state', 'activity', 'prev_activity', 'forward_steps_activity', 'adaptation', 'adapted_state')
     TRACE_CLOCKS = ('step', 'substep')
 
     def __init__(self, network, persistent_state=False, trace_clock=None):
@@ -174,7 +175,7 @@ class RecurrentNetwork(object):
         Cut the computation graph at the current step, so gradients do not flow into earlier steps.
         """
         for population in self.network.populations.values():
-            for attr_name in ('state', 'activity', 'prev_activity'):
+            for attr_name in ('state', 'activity', 'prev_activity', 'adaptation', 'adapted_state'):
                 value = getattr(population, attr_name, None)
                 if isinstance(value, torch.Tensor):
                     setattr(population, attr_name, value.detach())

@@ -1,0 +1,155 @@
+bounds:
+    H_E_E_learning_rate:
+        - 0.0001
+        - 2.
+    H_E_I_learning_rate:
+        - 0.0001
+        - 2.
+    H_I_E_learning_rate:
+        - 0.0001
+        - 2.
+    Output_E_E_learning_rate:
+        - 0.0001
+        - 2.
+    H1_E_Input_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_E_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_E_H1_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_I_Input_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_I_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_I_H1_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_E_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_E_H2_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_I_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_I_H2_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_I_H2_I_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_E_H2_E_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_E_Output_I_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_I_H2_E_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_I_Output_E_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_I_Output_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H_I_size:
+        - 1.
+        - 20.
+    Output_I_size:
+        - 1.
+        - 2.
+    epsilon:
+        - 0.01
+        - 0.999
+    epsilon_decay:
+        - 0.9
+        - 1.
+    gamma:
+        - 0.01
+        - 0.99
+    alif_beta:
+        - 0.
+        - 3.
+    alif_tau: # adaptation tau in substeps; the cue -> zone 1 gap is ~45 substeps at forward_steps 5
+        - 5.
+        - 200.
+default_params:
+kwargs:
+    network_id: 1
+    task_id: 2
+    seed_start: 1
+    num_instances: 5
+    data_seed_start: 1
+    status_bar: False
+    train_episodes: 1000
+    algorithm: QLearning
+    algorithm_kwargs:
+        epsilon_min: 0.
+    treadmill_kwargs:
+        length: 23
+        cue_position: 8
+        cue_length: 3
+        num_cues: 2
+        reward_positions:
+            - 15
+            - 19
+        reward_length: 2
+        reward_values:
+            - 0.
+            - 1.
+            - -0.1
+    network_config_file_path: optimize/network_config/2ACDC/20261130_EIANN_2_hidden_2ACDC_bpDale_ALIF_relu_SGD_config.yaml
+    val_interval:
+        - -1000
+        - -1
+        - 10
+    num_episodes_reward_window: 200
+update_context:
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_EIANN_config_2_hidden_2ACDC_bpDale_relu_SGD
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_q_learning_kwargs
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_alif
+stages:
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      get_args_static: get_random_seeds
+      compute_features: compute_features
+      filter_features: filter_features
+      get_objectives: get_objectives
+optimization_title: EIANN_2_hidden_2ACDC_bpDale_ALIF_relu_SGD
+x0:
+    H_E_E_learning_rate: 0.5377622051505293
+    H_E_I_learning_rate: 0.5478208538121427
+    H_I_E_learning_rate: 0.23576837422457858
+    Output_E_E_learning_rate: 1.613635246099913
+    H1_E_Input_E_init_weight_scale: 3.7214412441385196
+    H1_E_H1_E_init_weight_scale: 0.998621782596121
+    H1_E_H1_I_init_weight_scale: 1.0187324131060314
+    H1_I_Input_E_init_weight_scale: 2.429512689440876
+    H1_I_H1_E_init_weight_scale: 4.505057926718641
+    H1_I_H1_I_init_weight_scale: 3.558068200035321
+    H2_E_H1_E_init_weight_scale: 4.512538757439094
+    H2_E_H2_I_init_weight_scale: 1.9143464689429543
+    H2_I_H1_E_init_weight_scale: 4.293229108139604
+    H2_I_H2_E_init_weight_scale: 2.48576612348976
+    H2_I_H2_I_init_weight_scale: 1.1831431848250182
+    Output_E_H2_E_init_weight_scale: 0.8233809103653791
+    Output_E_Output_I_init_weight_scale: 0.11396025969688464
+    Output_I_H2_E_init_weight_scale: 1.3418183321301613
+    Output_I_Output_E_init_weight_scale: 3.2001022955530036
+    Output_I_Output_I_init_weight_scale: 4.868601566835994
+    H_I_size: 7.980238210743559
+    Output_I_size: 1.393766896124643
+    epsilon: 0.30667534883638625
+    epsilon_decay: 0.9996086137614943
+    gamma: 0.05876397880092175
+    alif_beta: 1.0
+    alif_tau: 50.0

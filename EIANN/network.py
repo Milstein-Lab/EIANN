@@ -122,6 +122,8 @@ class Network(nn.Module):
                         pop = FlattenPopulation(self, layer, pop_name, **pop_kwargs, device=self.device)
                     elif pop_kwargs['population_type'] in ['MaxPool2D', 'maxpool2D', 'maxpool2d']:
                         pop = MaxPool2DPopulation(self, layer, pop_name, **pop_kwargs, device=self.device)
+                    elif pop_kwargs['population_type'] in ['ALIF', 'alif']:
+                        pop = ALIFPopulation(self, layer, pop_name, **pop_kwargs, device=self.device)
                     elif pop_kwargs['population_type'] == 'default':
                         pop = Population(self, layer, pop_name, **pop_kwargs, device=self.device)
                     else:
@@ -1102,6 +1104,54 @@ class Population(object):
     @property
     def activity_dynamics(self):
         return torch.stack(self.forward_steps_activity) if self.forward_steps_activity else None
+
+
+class ALIFPopulation(Population):
+    """
+    Rate-based adaptive population, after the ALIF neurons of e-prop (Bellec et al. 2020,
+    https://doi.org/10.1038/s41467-020-17236-y): an adaptive threshold that slowly follows the population's own
+    activity. Selected in a layer_config with population_type: ALIF. Every integration substep t:
+        v^t     = (1 - 1/tau) v^{t-1} + (bias + sum_i W_i x_i^t) / tau    (state, as in Population)
+        z^t     = activation(v^t - adaptation_beta * a^t)                 (activity; the argument is adapted_state)
+        a^{t+1} = a^t + (z^t - a^t) / adaptation_tau                      (adaptation)
+    The adaptation acts one substep late: a^t, which shapes this substep's activity, was set at the end of the previous
+    substep, and forward() ends by setting a^{t+1} for the next one. adaptation_tau is in integration substeps, like
+    tau. The adaptation resets with the state (persistent_state False) and otherwise carries over. With
+    adaptation_beta 0 the population behaves exactly like Population.
+    """
+    def __init__(self, network, layer, name, size, adaptation_beta=0., adaptation_tau=1., population_type=None,
+                 **kwargs):
+        """
+        Parameters
+        ----------
+        adaptation_beta : float, default 0.
+            Strength of the adaptation (how much one unit of adaptation lowers the drive).
+        adaptation_tau : float, default 1.
+            Time constant of the adaptation, in integration substeps (>= 1).
+        population_type : str, optional
+            'ALIF' (consumed by Network when it selects this class).
+        **kwargs
+            Passed to Population.
+        """
+        assert adaptation_tau >= 1., f'ALIFPopulation: adaptation_tau must be >= 1 (got {adaptation_tau})'
+        # set before Population.__init__, which calls reinit
+        self.adaptation_beta = float(adaptation_beta)
+        self.adaptation_tau = float(adaptation_tau)
+        super().__init__(network, layer, name, size, **kwargs)
+
+    def forward(self):
+        super().forward()  # v^t
+        # z^t, from a^t, the adaptation set at the end of the previous substep
+        self.adapted_state = self.state - self.adaptation_beta * self.adaptation
+        self.activity = self.activation(self.adapted_state)
+        # a^{t+1}, for the next substep
+        self.adaptation = self.adaptation + (self.activity - self.adaptation) / self.adaptation_tau
+
+    def reinit(self, batch_size=1, device=None, persistent_state=False):
+        super().reinit(batch_size=batch_size, device=device, persistent_state=persistent_state)
+        if not persistent_state:
+            self.adaptation = torch.zeros_like(self.state)
+            self.adapted_state = self.state
 
 
 class Conv2DPopulation(Population):

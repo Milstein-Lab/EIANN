@@ -1006,6 +1006,272 @@ def test_update_eprop_trace_tau():
     assert projection_config['Output']['E']['H1']['E']['learning_rule_kwargs'] == {}
 
 
+def build_alif_network(learning_rule='Eprop', beta=0.5, adaptation_tau=4., tau=3, forward_steps=5, backward_steps=1,
+                       hidden_type='ALIF', output_alif=False, hidden_rule=None, seed=0):
+    """
+    Input -> H1 (recurrent, relu) -> Output, with H1 adaptive (ALIF) unless hidden_type is 'default'. Projections onto
+    H1 use hidden_rule (default: learning_rule), the others learning_rule. With output_alif, there is no hidden layer:
+    Input -> Output, an adaptive relu Output population.
+    """
+    proj = lambda direction, rule=learning_rule: {'weight_init': 'scaled_kaiming', 'weight_init_args': (1.,),
+                                                  'direction': direction, 'learning_rule': rule}
+    hidden_rule = learning_rule if hidden_rule is None else hidden_rule
+    alif = {'population_type': 'ALIF', 'adaptation_beta': beta, 'adaptation_tau': adaptation_tau}
+    kwargs = dict(learning_rate=0.1, optimizer='SGD', tau=tau, forward_steps=forward_steps,
+                  backward_steps=backward_steps, seed=seed)
+    if output_alif:
+        return nt.Network({'Input': {'E': {'size': 3}},
+                           'Output': {'E': {'size': 4, 'activation': 'relu', 'include_bias': True, **alif}}},
+                          {'Output': {'E': {'Input': {'E': proj('F')}}}}, **kwargs)
+    hidden = {'size': 8, 'activation': 'relu', 'include_bias': True}
+    if hidden_type == 'ALIF':
+        hidden.update(alif)
+    return nt.Network({'Input': {'E': {'size': 5}}, 'H1': {'E': hidden},
+                       'Output': {'E': {'size': 2, 'activation': 'linear'}}},
+                      {'H1': {'E': {'Input': {'E': proj('F', hidden_rule)}, 'H1': {'E': proj('R', hidden_rule)}}},
+                       'Output': {'E': {'H1': {'E': proj('F')}}}}, **kwargs)
+
+
+def test_alif_population_with_beta_0_is_population():
+    outputs = []
+    for hidden_type in ('ALIF', 'default'):
+        network = build_alif_network(beta=0., hidden_type=hidden_type)
+        assert isinstance(network.populations['H1E'], nt.ALIFPopulation) == (hidden_type == 'ALIF')
+        model = RecurrentNetwork(network, persistent_state=True)
+        model.reset()
+        outputs.append(model.run(lap_observations(CueTreadmillEnv()), no_grad=True))
+    assert torch.equal(outputs[0], outputs[1])
+
+
+def test_alif_population_adaptation_follows_recursion():
+    network = build_alif_network(beta=0.5, adaptation_tau=4., forward_steps=1)
+    population = network.populations['H1E']
+    sample = torch.rand(5, generator=torch.Generator().manual_seed(0))
+    network.forward(sample, no_grad=True)
+    for _ in range(3):
+        prev_adaptation = population.adaptation.clone()
+        network.forward(sample, no_grad=True, persistent_state=True)
+        assert torch.allclose(population.adapted_state, population.state - 0.5 * prev_adaptation)
+        assert torch.allclose(population.activity, torch.relu(population.adapted_state))
+        assert torch.allclose(population.adaptation,
+                              prev_adaptation + (population.activity - prev_adaptation) / 4.)
+    assert population.adaptation.abs().sum() > 0
+    # persistent state keeps the adaptation; a fresh state resets it
+    adaptation = population.adaptation
+    population.reinit(persistent_state=True)
+    assert population.adaptation is adaptation
+    population.reinit(persistent_state=False)
+    assert torch.equal(population.adaptation, torch.zeros(8))
+
+
+def test_recurrent_network_peek_and_detach_carry_adaptation():
+    network = build_alif_network()
+    population = network.populations['H1E']
+    model = RecurrentNetwork(network, persistent_state=True, trace_clock='substep')
+    model.reset()
+    model.step(torch.rand(5, generator=torch.Generator().manual_seed(0)))
+    adaptation = population.adaptation
+    assert adaptation.requires_grad
+    model.peek(torch.rand(5, generator=torch.Generator().manual_seed(1)))
+    assert population.adaptation is adaptation
+    model.detach()
+    assert not population.adaptation.requires_grad
+
+
+def test_eprop_alif_single_layer_matches_bptt():
+    # an adaptive Output layer driven only by the input: the only paths from a weight to the loss run through the post
+    # unit's own state and adaptation, so the accumulated ALIF e-prop update over a sequence equals BPTT
+    samples = torch.rand(6, 3, generator=torch.Generator().manual_seed(0))
+    targets = torch.rand(6, 4, generator=torch.Generator().manual_seed(1))
+    bptt_grads = {}
+    for beta in (0., 1.5):
+        network = build_alif_network(beta=beta, adaptation_tau=4., forward_steps=5, backward_steps=5, output_alif=True)
+        weight = network.projections['OutputE_InputE'].weight
+        model = RecurrentNetwork(network, persistent_state=True)
+        model.reset()
+        outputs = model.run(samples)
+        bptt_grads[beta] = torch.autograd.grad(
+            sum(network.criterion(outputs[i], targets[i]) for i in range(6)), weight)[0]
+    # the adaptation changes the gradient, so the test covers the adaptation trace
+    assert not torch.allclose(bptt_grads[0.], bptt_grads[1.5], atol=1e-4)
+
+    weight_before = weight.detach().clone()
+    model = RecurrentNetwork(network, persistent_state=True, trace_clock='substep')
+    model.reset()
+    for i, sample in enumerate(samples):
+        output = model.step(sample)
+        compute_learning_rule_updates(network, output, targets[i])
+        model.detach()
+    step_learning_rules(network)
+    assert torch.allclose(weight_before - weight.detach(), 0.1 * bptt_grads[1.5], atol=1e-6)
+
+
+def record_substeps(network, observations):
+    """
+    Run a lap one integration substep at a time from a fresh state, without autograd, and record the state, adaptation,
+    activity and prev_activity of every population after every substep: a list (steps) of lists (substeps) of dicts.
+    """
+    forward_steps, backward_steps = network.forward_steps, network.backward_steps
+    network.forward_steps = network.backward_steps = 1
+    records = []
+    try:
+        for k, obs in enumerate(observations):
+            records.append([])
+            for t in range(forward_steps):
+                network.forward(obs, no_grad=True, persistent_state=k > 0 or t > 0)
+                records[-1].append({name: {attr: getattr(pop, attr).detach().clone()
+                                           for attr in ('state', 'activity', 'prev_activity', 'adaptation')
+                                           if hasattr(pop, attr)}
+                                    for name, pop in network.populations.items()})
+    finally:
+        network.forward_steps, network.backward_steps = forward_steps, backward_steps
+    return records
+
+
+def projection_input(projection, record):
+    return record[projection.pre.fullname]['activity' if projection.direction in ('F', 'forward') else 'prev_activity']
+
+
+def eprop_reference_gradients(network, observations, targets):
+    """
+    e-prop gradient of every Eprop projection over a lap, computed without the rule's trace recursion:
+    - learning signal L_k = dLoss_k/ds_post at the last substep of step k, by autograd through that substep alone
+      (from the recorded state, adaptation and activities of the substep before it);
+    - the post unit's own-state sensitivity dh/dW, by autograd on a shadow copy of the post population in which every
+      presynaptic input is fixed to its recorded value, so W reaches h only through the unit's own state and
+      adaptation; gradient = d/dW sum_k <L_k, h_shadow(T_k)>.
+    """
+    records = record_substeps(network, observations)
+    pops = [pop for pop in network.populations.values() if pop is not network.input_pop]
+    beta = lambda pop: getattr(pop, 'adaptation_beta', 0.)
+    signals = []
+    for k, target in enumerate(targets):
+        before = records[k][-2]
+        current = {network.input_pop.fullname: {'activity': observations[k], 'prev_activity': observations[k]}}
+        states = {}
+        for pop in pops:
+            drive = pop.bias.detach() + sum(
+                projection.weight.detach() @ (current[projection.pre.fullname]['activity']
+                                              if projection.direction in ('F', 'forward') else
+                                              before[projection.pre.fullname]['activity'])
+                for projection in pop)
+            state = before[pop.fullname]['state'].clone().requires_grad_()
+            states[pop.fullname] = state_t = state + (-state + drive) / pop.tau
+            adapted = state_t - beta(pop) * before[pop.fullname].get('adaptation', 0.)
+            current[pop.fullname] = {'activity': pop.activation(adapted)}
+        loss = network.criterion(current[network.output_pop.fullname]['activity'], target)
+        names = list(states)
+        grads = torch.autograd.grad(loss, [states[name] for name in names], allow_unused=True)
+        signals.append({name: torch.zeros_like(states[name]) if grad is None else grad
+                        for name, grad in zip(names, grads)})
+
+    reference = {}
+    for name, projection in network.projections.items():
+        if not isinstance(projection.learning_rule, EIANN.rules.Eprop):
+            continue
+        post = projection.post
+        weight = projection.weight.detach().clone().requires_grad_()
+        state = post.bias.detach() + torch.zeros(post.size)
+        adaptation = torch.zeros(post.size)
+        surrogate = 0.
+        for k in range(len(observations)):
+            for t, record in enumerate(records[k]):
+                rest = post.bias.detach() + sum(other.weight.detach() @ projection_input(other, record)
+                                                for other in post if other is not projection)
+                state = state + (-state + rest + weight @ projection_input(projection, record)) / post.tau
+                adapted = state - beta(post) * adaptation
+                if beta(post) != 0.:
+                    adaptation = adaptation + (post.activation(adapted) - adaptation) / post.adaptation_tau
+            assert torch.allclose(state.detach(), records[k][-1][post.fullname]['state'], atol=1e-5)
+            surrogate = surrogate + (signals[k][post.fullname] * adapted).sum()
+        reference[name] = torch.autograd.grad(surrogate, weight)[0]
+    return reference
+
+
+def test_eprop_alif_matches_reference_on_2ACDC_network():
+    # the 2ACDC Dale's law network with adaptive H1/H2 E: over a lap of each track, the accumulated e-prop gradient
+    # (matrix traces onto H1 E and H2 E, vector traces onto Output E) equals the shadow-autograd reference
+    network = build_2ACDC_network('eprop_bpDale_ALIF_relu_SGD', date='20261130')
+    for population in (network.populations['H1E'], network.populations['H2E']):
+        population.adaptation_beta, population.adaptation_tau = 1.5, 10.
+    generator = torch.Generator().manual_seed(0)
+    for track in make_2ACDC_tracks():
+        observations = lap_observations(track)
+        targets = [torch.randn(2, generator=generator) for _ in observations]
+        reference = eprop_reference_gradients(network, observations, targets)
+        model = RecurrentNetwork(network, persistent_state=True, trace_clock='substep')
+        model.reset()
+        for projection in network.projections.values():
+            projection.learning_rule.reinit()
+        for obs, target in zip(observations, targets):
+            output = model.step(obs)
+            compute_learning_rule_updates(network, output, target)
+            model.detach()
+        assert set(reference) == {'H1E_InputE', 'H1E_H1E', 'H2E_H1E', 'OutputE_H2E'}
+        for name, grad in reference.items():
+            rule = network.projections[name].learning_rule
+            assert grad.abs().sum() > 0, name
+            assert torch.allclose(rule.accumulated_grad, grad, rtol=1e-4, atol=1e-6 * grad.abs().max()), name
+        # the adapting projections use matrix traces
+        assert network.projections['H1E_H1E'].learning_rule.signal_trace().shape == (50, 50)
+        assert network.projections['OutputE_H2E'].learning_rule.signal_trace().ndim == 1
+
+
+def test_eprop_alif_requires_substep_clock():
+    network = build_alif_network(forward_steps=2)
+    model = RecurrentNetwork(network, persistent_state=True, trace_clock='step')
+    model.reset()
+    output = model.step(torch.rand(5, generator=torch.Generator().manual_seed(0)))
+    with pytest.raises(RuntimeError, match='ALIF'):
+        compute_learning_rule_updates(network, output, output.detach() + 1.)
+
+
+@pytest.mark.parametrize('learning_rule', ['Eprop_SomaI', 'Eprop_Window'])
+def test_eprop_alif_only_supported_by_eprop(learning_rule):
+    network = build_alif_network(hidden_rule=learning_rule, forward_steps=2)
+    model = RecurrentNetwork(network, persistent_state=True, trace_clock='substep')
+    model.reset()
+    output = model.step(torch.rand(5, generator=torch.Generator().manual_seed(0)))
+    with pytest.raises(RuntimeError, match='ALIF'):
+        compute_learning_rule_updates(network, output, output.detach() + 1.)
+
+
+@pytest.mark.parametrize('model, rule, algorithm', [('eprop_bpDale_ALIF_relu_SGD', 'Eprop', OnlineQLearning),
+                                                    ('bpDale_ALIF_relu_SGD', 'Backprop', QLearning)])
+def test_2ACDC_ALIF_networks(model, rule, algorithm):
+    network = build_2ACDC_network(model, date='20261130')
+    for name, population in network.populations.items():
+        assert isinstance(population, nt.ALIFPopulation) == (name in ('H1E', 'H2E')), name
+        if name in ('H1E', 'H2E'):
+            assert (population.adaptation_beta, population.adaptation_tau) == (1., 50.)
+    for name, projection in network.projections.items():
+        learned = projection.pre.name != 'SomaI' and projection.post.name != 'SomaI'
+        expected = rule if learned or rule == 'Backprop' else 'LearningRule'
+        assert type(projection.learning_rule).__name__ == expected, name
+    kwargs = {'trace_clock': 'substep', 'accumulate_updates': True} if algorithm is OnlineQLearning else {}
+    algo = algorithm(network, persistent_state=True, seed=0, **kwargs)
+    algo.learn(ScheduledEnv(RandomSchedule(make_2ACDC_tracks(), seed=0)), episodes=2)
+    assert np.isfinite(algo.loss_history).all()
+    for projection in network.projections.values():
+        assert torch.isfinite(projection.weight).all()
+
+
+def test_update_alif():
+    pytest.importorskip('nested')
+    from types import SimpleNamespace
+    from EIANN.optimize.network_rl_config_updates import update_alif
+    layer_config = {'Input': {'E': {'size': 5}},
+                    'H1': {'E': {'size': 50, 'population_type': 'ALIF', 'adaptation_beta': 1.}, 'SomaI': {'size': 10}}}
+    context = SimpleNamespace(param_names=['tau', 'alif_beta', 'alif_tau'], layer_config=layer_config)
+    update_alif([3., 0.4, 80.], context)
+    assert layer_config['H1']['E'] == {'size': 50, 'population_type': 'ALIF', 'adaptation_beta': 0.4,
+                                       'adaptation_tau': 80.}
+    assert layer_config['H1']['SomaI'] == {'size': 10}
+    with pytest.raises(RuntimeError, match='ALIF'):
+        update_alif([3., 0.4, 80.], SimpleNamespace(param_names=context.param_names,
+                                                    layer_config={'H1': {'E': {'size': 5}}}))
+
+
 def test_trace_clock_default_runs_as_step(recurrent_network):
     model = RecurrentNetwork(recurrent_network)
     assert model.trace_clock == 'step' and recurrent_network.trace_clock is None
