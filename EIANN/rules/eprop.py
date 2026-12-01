@@ -56,8 +56,14 @@ class Eprop(LearningRule):
         gradient   += dL/dv^t * dh^t/dW                                 (dL/dv^t = psi^t dL/dz^t)
         eps_a^{t+1} = rho eps_a^t + (1 - rho) psi^t dh^t/dW             (for the next substep)
     eps_a depends on the post unit through psi, so it is a matrix (post x pre). It decays with adaptation_tau, so credit
-    can reach weights used long before the loss. The activation must be elementwise. Supported only by Eprop itself (not Eprop_SomaI or Eprop_Window), with trace_clock='substep' when
-    forward_steps > 1 (the adaptation updates every substep).
+    can reach weights used long before the loss. The activation must be elementwise. Supported only by Eprop itself
+    (not Eprop_SomaI or Eprop_Window).
+
+    Clocks and adaptation_trace_tau: with trace_clock='substep' and the defaults (trace_tau = tau, adaptation_trace_tau
+    = adaptation_tau), the gradient above is exact. adaptation_trace_tau sets eps_a's decay separately, rho =
+    1 - 1/adaptation_trace_tau, as trace_tau does for eps_v; both are then free credit-assignment timescales, in ticks
+    of the trace clock. With trace_clock='step', both traces tick once per step, with the activity and psi of the last
+    substep: an approximation, in which trace_tau and adaptation_trace_tau are in steps.
 
     Requirements: forward_steps == 1 or an explicit trace_clock ('substep', or 'step' as an approximation); somatic
     projections; backward runs on the output of a single step; all trainable projections of the network use Eprop or
@@ -65,13 +71,16 @@ class Eprop(LearningRule):
     projections; Eprop_Window, exact backprop within the last backward_steps substeps). Autapses of recurrent
     projections are learned like any other weight; remove them with the no_autapses weight constraint.
     """
-    def __init__(self, projection, learning_rate=None, trace_tau=None):
+    def __init__(self, projection, learning_rate=None, trace_tau=None, adaptation_trace_tau=None):
         super().__init__(projection, learning_rate)
         assert projection.compartment not in ['dend', 'dendrite'], 'Eprop: only somatic projections are supported'
         assert trace_tau is None or trace_tau >= 1., f'Eprop: trace_tau must be >= 1 (got {trace_tau})'
+        assert adaptation_trace_tau is None or adaptation_trace_tau >= 1., \
+            f'Eprop: adaptation_trace_tau must be >= 1 (got {adaptation_trace_tau})'
         # gradients are only taken with respect to population states, but the states must be part of the graph
         projection.weight.requires_grad = True
         self.trace_tau = trace_tau
+        self.adaptation_trace_tau = adaptation_trace_tau
         self.eligibility_trace = None
         # ALIF post populations only: eps = da/dW (adaptation_trace) and dh/dW (adapted_trace), both post x pre
         self.adaptation_trace = None
@@ -125,8 +134,9 @@ class Eprop(LearningRule):
         """
         post = self.projection.post
         beta = post.adaptation_beta
-        rho = 1. - 1. / post.adaptation_tau
-        # getattr: rules pickled before ALIF support have no such attribute
+        # getattr: rules pickled before ALIF support (or adaptation_trace_tau) have no such attributes
+        adaptation_trace_tau = getattr(self, 'adaptation_trace_tau', None)
+        rho = 1. - 1. / (post.adaptation_tau if adaptation_trace_tau is None else adaptation_trace_tau)
         eps_a_t = getattr(self, 'adaptation_trace', None)
         if eps_a_t is None:
             # first substep of a sequence: the adaptation starts from zero with the state, independent of the weights
@@ -182,9 +192,6 @@ class Eprop(LearningRule):
             if type(rule) is not Eprop:
                 raise RuntimeError(f'{type(rule).__name__}: projections onto adaptive (ALIF) populations are only '
                                    f'supported by Eprop ({rule.projection.name})')
-        if adapting and network.forward_steps > 1 and getattr(network, 'trace_clock', None) != 'substep':
-            raise RuntimeError('Eprop: projections onto adaptive (ALIF) populations need trace_clock=\'substep\' '
-                               'when forward_steps > 1 (the adaptation updates every integration substep)')
         if any(isinstance(rule, Eprop_SomaI) for rule in rules):
             Eprop_SomaI.check_network(network, [rule for rule in rules if isinstance(rule, Eprop_SomaI)])
         if any(isinstance(rule, Eprop_Window) for rule in rules):

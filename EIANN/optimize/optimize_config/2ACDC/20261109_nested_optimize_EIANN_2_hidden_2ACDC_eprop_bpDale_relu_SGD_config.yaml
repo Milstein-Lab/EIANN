@@ -71,7 +71,9 @@ bounds:
     tau:
         - 1.
         - 10.
-default_params:
+default_params: # I sizes pinned (20% of hidden E; Output I = Output E), not searched
+    H_I_size: 10
+    Output_I_size: 2
 kwargs:
     network_id: 1
     task_id: 2

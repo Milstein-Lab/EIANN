@@ -88,7 +88,8 @@ gradient += L_t[:, None] * dh_t/dW,   L_t = dLoss_t/ds_t
 | `RecurrentNetwork` | Adds `adaptation` and `adapted_state` to `state_attributes`, so `peek` restores them, and to `detach()`. Populations without them are skipped |
 | Rule | `Eprop.post_adapts()` checks for `adaptation_beta != 0` by duck typing, because `rules` is imported by `network.py` and can't import `ALIFPopulation`. `forward()` calls `update_adaptation_trace()` after the vector trace. `signal_trace()` returns the matrix `dh/dW`, and `backward` uses `L[:, None] * trace` for matrix traces and `outer` for vector ones |
 | `psi` | `activation_derivative(population, x)` in `rules/eprop.py`: autograd on the elementwise activation, so it works for any activation. For relu, f'(0) = 0, the same as autograd |
-| Supported | Only plain `Eprop` with `trace_clock: substep` (or `forward_steps` 1), because the adaptation updates every substep. `Eprop_SomaI`, `Eprop_Window` and the step clock raise a `RuntimeError` naming ALIF |
+| Supported | Only plain `Eprop`; `Eprop_SomaI` and `Eprop_Window` raise a `RuntimeError` naming ALIF. Exact with `trace_clock: substep` (or `forward_steps` 1). The step clock was added on 20261201 (see "Step-clock variant") |
+| `adaptation_trace_tau` | `Eprop` kwarg (20261201), default the post's `adaptation_tau`. Sets the adaptation trace's decay, ρ = 1 − 1/`adaptation_trace_tau`, separately from the network, as `trace_tau` does for the voltage trace. In ticks of the trace clock |
 | Reset | `reset_eligibility_trace()` also clears `adaptation_trace` and `adapted_trace`, and `reinit()` now calls it. The adaptation trace starts at zero, because the adaptation starts at zero with the state |
 | Backprop | Needs no change: autograd runs through `adapted_state` and `adaptation`. `bpDale_ALIF` with `QLearning` is BPTT through the adaptation |
 
@@ -96,12 +97,27 @@ gradient += L_t[:, None] * dh_t/dW,   L_t = dLoss_t/ds_t
 
 | Model key | Network YAML (`optimize/network_config/2ACDC/`) | Optimize config (`optimize/optimize_config/2ACDC/`) | Algorithm |
 |---|---|---|---|
+| `eprop_bpDale_ALIF_step_clock_relu_SGD` | `20261201_..._eprop_bpDale_ALIF_15steps_relu_SGD_config.yaml` | `20261201_nested_optimize_..._eprop_bpDale_ALIF_step_clock_relu_SGD_config.yaml` | `OnlineQLearning`, `trace_clock: step`, `accumulate_updates: True` |
 | `eprop_bpDale_ALIF_relu_SGD` | `20261130_..._eprop_bpDale_ALIF_relu_SGD_config.yaml` | `20261130_nested_optimize_..._eprop_bpDale_ALIF_relu_SGD_config.yaml` | `OnlineQLearning`, `trace_clock: substep`, `accumulate_updates: True` |
 | `bpDale_ALIF_relu_SGD` | `20261130_..._bpDale_ALIF_relu_SGD_config.yaml` | `20261130_nested_optimize_..._bpDale_ALIF_relu_SGD_config.yaml` | `QLearning` (BPTT) |
 
 - **Architecture:** each model is its parent (`eprop_bpDale_relu_SGD` or `bpDale_relu_SGD`) with H1 E and H2 E as ALIF populations, defaulting to beta 1 and tau_a 50. SomaI and Output stay non-adaptive. In the e-prop model, every projection into or out of SomaI is fixed, as in its parent.
 - **Params:** `update_alif(x, context)` in `optimize/network_rl_config_updates.py` sets `adaptation_beta`/`adaptation_tau` on every ALIF population from `alif_beta` [0, 3] and `alif_tau` [5, 200] substeps. The cue → zone-1 gap is about 45 substeps at 5 substeps per step. It composes with the parent update functions and raises if the config has no ALIF population.
 - **x0:** the parent's optimized params from `optimize/optimize_params/2ACDC/20261102_2ACDC_params.yaml`, plus `alif_beta` 1 and `alif_tau` 50. Both keys are in that file, not yet optimized.
+
+## Step-clock variant (20261201)
+
+`eprop_bpDale_ALIF_step_clock_relu_SGD` is the ALIF version of `eprop_bpDale_step_clock_relu_SGD`: 15 substeps per step, and the traces tick once per environment step on the last substep's activity and ψ. That is an approximation, and both traces get free time constants in steps:
+- `trace_tau` for the voltage trace εv, separate from the voltage `tau` (param `trace_tau`, [1, 20], `update_eprop_trace_tau`);
+- `adaptation_trace_tau` for the adaptation trace εa, separate from the network's `adaptation_tau` (param `alif_trace_tau`, [1, 40], `update_eprop_adaptation_trace_tau`).
+
+Per step k, with x the last substep's presynaptic activity:
+```
+εv_k     = (1 − 1/trace_tau) εv_{k−1} + x_k / trace_tau
+bracket  = εv_k − β εa_k                                  # paired with dLoss/dv at the step's last substep
+εa_{k+1} = ρ εa_k + (1 − ρ) ψ_k bracket,  ρ = 1 − 1/adaptation_trace_tau
+```
+`adaptation_tau` stays in substeps (`alif_tau` [15, 600]; 150 is about 10 environment steps). x0 is eprop_bpDale_step_clock's optimized params, plus `alif_beta` 1, `alif_tau` 150 and `alif_trace_tau` 10. The 15-substep networks are unstable at their YAMLs' raw weight scales, as the non-ALIF parent is, so the tests build this one at x0.
 
 ## Tests
 
@@ -148,12 +164,12 @@ The e-prop x0 is not a fair test, because its params were tuned for the non-adap
 
 ## Open items
 
-- Optimize both models on the cluster with the two 20261130 optimize configs. Compare them with `eprop_bpDale` (0.90) and `bpDale` (1.0), and check per-track licks to see whether the cue is used.
+- Optimize the three models on the cluster (the two 20261130 optimize configs and the 20261201 step-clock one; all are in `runs.xlsx` as TO RUN, with I sizes pinned). Compare them with `eprop_bpDale` (0.90) and `bpDale` (1.0), and check per-track licks to see whether the cue is used.
 - If e-prop ALIF learns the task, check how the cue is held: in the adaptation (activity-silent) or in recurrent activity. The greedy-lap activity is in `val_laps`.
 - Not built yet:
   - spiking ALIF;
   - mixing adaptive and non-adaptive units within a population, as in the paper;
-  - ALIF with `Eprop_Window`, `Eprop_SomaI` or the step clock;
+  - ALIF with `Eprop_Window` or `Eprop_SomaI`;
   - ALIF with the BTSP rules;
   - adaptive SomaI.
 
@@ -164,9 +180,9 @@ The e-prop x0 is not a fair test, because its params were tuned for the non-adap
 | `network.py` | `ALIFPopulation`; `population_type: ALIF` branch |
 | `recurrent_network.py` | `adaptation`/`adapted_state` in `state_attributes` and `detach()` |
 | `rules/eprop.py` | `activation_derivative`; ALIF matrix trace in `Eprop` (`post_adapts`, `update_adaptation_trace`, `signal_trace`); matrix branch in `backward`; checks; docstring |
-| `optimize/network_rl_config_updates.py` | `update_alif` |
-| `optimize/network_config/2ACDC/20261130_*ALIF*` | 2 network YAMLs |
-| `optimize/optimize_config/2ACDC/20261130_*ALIF*` | 2 optimize configs |
+| `optimize/network_rl_config_updates.py` | `update_alif`; `update_eprop_adaptation_trace_tau` (20261201) |
+| `optimize/network_config/2ACDC/20261130_*ALIF*`, `20261201_*ALIF_15steps*` | 3 network YAMLs |
+| `optimize/optimize_config/2ACDC/20261130_*ALIF*`, `20261201_*ALIF_step_clock*` | 3 optimize configs |
 | `optimize/optimize_params/2ACDC/20261102_2ACDC_params.yaml` | `eprop_bpDale_ALIF_relu_SGD`, `bpDale_ALIF_relu_SGD` (x0) |
 | `tests/test_reinforcement_learning.py` | the tests above |
 | `../docs/yaml_glossary.md`, `../CLAUDE.md`, `../.claude/skills/new-rl-model/SKILL.md` | docs |

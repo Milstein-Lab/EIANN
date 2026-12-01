@@ -1,0 +1,169 @@
+bounds:
+    H_E_E_learning_rate:
+        - 0.0001
+        - 2.
+    Output_E_E_learning_rate:
+        - 0.0001
+        - 2.
+    H1_E_Input_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_E_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_E_H1_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_I_Input_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_I_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H1_I_H1_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_E_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_E_H2_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_I_H1_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_I_H2_E_init_weight_scale:
+        - 0.01
+        - 10.
+    H2_I_H2_I_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_E_H2_E_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_E_Output_I_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_I_H2_E_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_I_Output_E_init_weight_scale:
+        - 0.01
+        - 10.
+    Output_I_Output_I_init_weight_scale:
+        - 0.01
+        - 10.
+    H_I_size:
+        - 1.
+        - 20.
+    Output_I_size:
+        - 1.
+        - 2.
+    epsilon:
+        - 0.01
+        - 0.999
+    epsilon_decay:
+        - 0.9
+        - 1.
+    gamma:
+        - 0.01
+        - 0.99
+    tau: # voltage tau in substeps; 60 keeps ~78% per env step at forward_steps 15 (cue memory)
+        - 1.
+        - 60.
+    trace_tau: # e-prop trace tau in env steps (trace_clock: step), separate from the voltage tau
+        - 1.
+        - 20.
+    alif_beta:
+        - 0.
+        - 3.
+    alif_tau: # adaptation tau in substeps; the cue -> zone gaps are ~75-165 substeps at forward_steps 15
+        - 15.
+        - 600.
+    alif_trace_tau: # e-prop adaptation trace tau in env steps (trace_clock: step), separate from alif_tau
+        - 1.
+        - 40.
+default_params: # I sizes pinned (20% of hidden E; Output I = Output E), not searched
+    H_I_size: 10
+    Output_I_size: 2
+kwargs:
+    network_id: 1
+    task_id: 2
+    seed_start: 1
+    num_instances: 5
+    data_seed_start: 1
+    status_bar: False
+    train_episodes: 1000
+    algorithm: OnlineQLearning
+    algorithm_kwargs:
+        epsilon_min: 0.
+        accumulate_updates: True # True: calculates weight update online, applies at end of episode
+        trace_clock: step # traces tick once per environment step, after all 15 integration substeps (substep version: eprop_bpDale_ALIF_relu_SGD, 5 substeps)
+    treadmill_kwargs:
+        length: 23
+        cue_position: 8
+        cue_length: 3
+        num_cues: 2
+        reward_positions:
+            - 15
+            - 19
+        reward_length: 2
+        reward_values:
+            - 0.
+            - 1.
+            - -0.1
+    network_config_file_path: optimize/network_config/2ACDC/20261201_EIANN_2_hidden_2ACDC_eprop_bpDale_ALIF_15steps_relu_SGD_config.yaml
+    val_interval:
+        - -1000
+        - -1
+        - 10
+    num_episodes_reward_window: 200
+update_context:
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_EIANN_config_2_hidden_2ACDC_bpDale_relu_SGD  # works with eprop_bpDale
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_tau
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_q_learning_kwargs
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_eprop_trace_tau
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_alif
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      function: update_eprop_adaptation_trace_tau
+stages:
+    - source: optimize.nested_optimize_EIANN_2ACDC
+      get_args_static: get_random_seeds
+      compute_features: compute_features
+      filter_features: filter_features
+      get_objectives: get_objectives
+optimization_title: EIANN_2_hidden_2ACDC_eprop_bpDale_ALIF_step_clock_relu_SGD
+x0: # eprop_bpDale_step_clock_relu_SGD optimized params (I sizes pinned), plus alif_beta 1, alif_tau 150 substeps, alif_trace_tau 10 steps
+    H_E_E_learning_rate: 0.32173701001213345
+    Output_E_E_learning_rate: 0.0016608203918800084
+    H1_E_Input_E_init_weight_scale: 7.796286568800009
+    H1_E_H1_E_init_weight_scale: 0.9854815886206736
+    H1_E_H1_I_init_weight_scale: 5.2744773407962535
+    H1_I_Input_E_init_weight_scale: 1.388497751591686
+    H1_I_H1_E_init_weight_scale: 0.9219758913152428
+    H1_I_H1_I_init_weight_scale: 2.8409095185560784
+    H2_E_H1_E_init_weight_scale: 2.3335411998770588
+    H2_E_H2_I_init_weight_scale: 1.5445899276275838
+    H2_I_H1_E_init_weight_scale: 1.9117478761713689
+    H2_I_H2_E_init_weight_scale: 1.6033436204725733
+    H2_I_H2_I_init_weight_scale: 1.7282680329730271
+    Output_E_H2_E_init_weight_scale: 1.6836636622695789
+    Output_E_Output_I_init_weight_scale: 0.19075345528745977
+    Output_I_H2_E_init_weight_scale: 1.335615470430437
+    Output_I_Output_E_init_weight_scale: 2.3977349128052623
+    Output_I_Output_I_init_weight_scale: 2.105167509881236
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    epsilon: 0.03824169471689701
+    epsilon_decay: 0.9586952498828678
+    gamma: 0.9652722339953486
+    tau: 6.2881332629798194
+    trace_tau: 1.3090031807816196
+    alif_beta: 1.0
+    alif_tau: 150.0
+    alif_trace_tau: 10.0

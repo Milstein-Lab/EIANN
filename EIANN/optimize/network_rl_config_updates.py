@@ -95,6 +95,17 @@ def update_eprop_trace_tau(x, context):
         set_learning_rule_kwarg(context.projection_config, learning_rule, 'trace_tau', param_dict['trace_tau'])
 
 
+def update_eprop_adaptation_trace_tau(x, context):
+    """
+    Time constant of the adaptation part of the e-prop eligibility trace (rules/eprop.py; used on projections onto ALIF
+    populations), separate from the network's adaptation_tau: param alif_trace_tau (in substeps with trace_clock:
+    substep, in steps with trace_clock: step), on every Eprop projection (ALIF posts are supported only by Eprop).
+    """
+    param_dict = param_array_to_dict(x, context.param_names)
+
+    set_learning_rule_kwarg(context.projection_config, 'Eprop', 'adaptation_trace_tau', param_dict['alif_trace_tau'])
+
+
 def update_SI_lambda(x, context):
     param_dict = param_array_to_dict(x, context.param_names)
 

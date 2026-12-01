@@ -1007,14 +1007,16 @@ def test_update_eprop_trace_tau():
 
 
 def build_alif_network(learning_rule='Eprop', beta=0.5, adaptation_tau=4., tau=3, forward_steps=5, backward_steps=1,
-                       hidden_type='ALIF', output_alif=False, hidden_rule=None, seed=0):
+                       hidden_type='ALIF', output_alif=False, hidden_rule=None, rule_kwargs=None, seed=0):
     """
     Input -> H1 (recurrent, relu) -> Output, with H1 adaptive (ALIF) unless hidden_type is 'default'. Projections onto
-    H1 use hidden_rule (default: learning_rule), the others learning_rule. With output_alif, there is no hidden layer:
-    Input -> Output, an adaptive relu Output population.
+    H1 use hidden_rule (default: learning_rule), the others learning_rule; every projection gets rule_kwargs as its
+    learning_rule_kwargs. With output_alif, there is no hidden layer: Input -> Output, an adaptive relu Output
+    population.
     """
     proj = lambda direction, rule=learning_rule: {'weight_init': 'scaled_kaiming', 'weight_init_args': (1.,),
-                                                  'direction': direction, 'learning_rule': rule}
+                                                  'direction': direction, 'learning_rule': rule,
+                                                  'learning_rule_kwargs': dict(rule_kwargs or {})}
     hidden_rule = learning_rule if hidden_rule is None else hidden_rule
     alif = {'population_type': 'ALIF', 'adaptation_beta': beta, 'adaptation_tau': adaptation_tau}
     kwargs = dict(learning_rate=0.1, optimizer='SGD', tau=tau, forward_steps=forward_steps,
@@ -1217,13 +1219,94 @@ def test_eprop_alif_matches_reference_on_2ACDC_network():
         assert network.projections['OutputE_H2E'].learning_rule.signal_trace().ndim == 1
 
 
-def test_eprop_alif_requires_substep_clock():
-    network = build_alif_network(forward_steps=2)
+def test_eprop_alif_step_clock_follows_recursion():
+    # trace_clock='step' with forward_steps 3: both traces tick once per step, on the last substep's presynaptic
+    # activity and psi, with their own time constants (trace_tau, adaptation_trace_tau) in steps
+    beta, trace_tau, adaptation_trace_tau = 0.7, 2., 5.
+    network = build_alif_network(beta=beta, adaptation_tau=4., forward_steps=3,
+                                 rule_kwargs={'trace_tau': trace_tau, 'adaptation_trace_tau': adaptation_trace_tau})
+    post = network.populations['H1E']
     model = RecurrentNetwork(network, persistent_state=True, trace_clock='step')
     model.reset()
+    samples = torch.rand(6, 5, generator=torch.Generator().manual_seed(0))
+    targets = torch.rand(6, 2, generator=torch.Generator().manual_seed(1))
+    rho = 1. - 1. / adaptation_trace_tau
+    expected = {name: {'eps_v': None, 'eps_a': None, 'grad': None} for name in ('H1E_InputE', 'H1E_H1E')}
+    for sample, target in zip(samples, targets):
+        output = model.step(sample)
+        learning_signal = torch.autograd.grad(network.criterion(output, target), post.state, retain_graph=True)[0]
+        psi = (post.adapted_state.detach() > 0).to(learning_signal.dtype)
+        for name, exp in expected.items():
+            projection = network.projections[name]
+            x = (projection.pre.prev_activity if name == 'H1E_H1E' else projection.pre.activity).detach()
+            exp['eps_v'] = x / trace_tau if exp['eps_v'] is None else \
+                (1. - 1. / trace_tau) * exp['eps_v'] + x / trace_tau
+            eps_a = torch.zeros(post.size, x.shape[-1]) if exp['eps_a'] is None else exp['eps_a']
+            bracket = exp['eps_v'].unsqueeze(0) - beta * eps_a
+            exp['eps_a'] = rho * eps_a + (1. - rho) * psi.unsqueeze(1) * bracket
+            grad = learning_signal.unsqueeze(1) * bracket
+            exp['grad'] = grad if exp['grad'] is None else exp['grad'] + grad
+        compute_learning_rule_updates(network, output, target)
+        model.detach()
+        for name, exp in expected.items():
+            rule = network.projections[name].learning_rule
+            assert torch.allclose(rule.eligibility_trace, exp['eps_v'], atol=1e-6), name
+            assert torch.allclose(rule.adaptation_trace, exp['eps_a'], atol=1e-6), name
+            assert torch.allclose(rule.accumulated_grad, exp['grad'], atol=1e-6), name
+
+
+def test_eprop_alif_needs_a_clock():
+    network = build_alif_network(forward_steps=2)
+    model = RecurrentNetwork(network, persistent_state=True)
+    model.reset()
     output = model.step(torch.rand(5, generator=torch.Generator().manual_seed(0)))
-    with pytest.raises(RuntimeError, match='ALIF'):
+    with pytest.raises(RuntimeError, match='trace_clock'):
         compute_learning_rule_updates(network, output, output.detach() + 1.)
+
+
+def test_eprop_alif_adaptation_trace_tau_default():
+    # adaptation_trace_tau defaults to the post population's adaptation_tau (the exact own-unit derivative)
+    grads = []
+    for rule_kwargs in (None, {'adaptation_trace_tau': 4.}):
+        network = build_alif_network(adaptation_tau=4., forward_steps=3, rule_kwargs=rule_kwargs)
+        model = RecurrentNetwork(network, persistent_state=True, trace_clock='substep')
+        model.reset()
+        for sample in torch.rand(4, 5, generator=torch.Generator().manual_seed(0)):
+            output = model.step(sample)
+            compute_learning_rule_updates(network, output, output.detach() + 1.)
+            model.detach()
+        grads.append([projection.learning_rule.accumulated_grad.clone() for projection in network.projections.values()])
+    for default, explicit in zip(*grads):
+        assert torch.equal(default, explicit)
+
+
+def test_update_eprop_adaptation_trace_tau():
+    pytest.importorskip('nested')
+    from types import SimpleNamespace
+    from EIANN.optimize.network_rl_config_updates import update_eprop_adaptation_trace_tau
+    projection_config = {'H1': {'E': {'Input': {'E': {'learning_rule': 'Eprop', 'learning_rule_kwargs': {}}},
+                                      'H1': {'SomaI': {'learning_rule': 'Eprop_SomaI'}}}},
+                         'Output': {'E': {'H1': {'E': {'learning_rule': 'Backprop', 'learning_rule_kwargs': {}}}}}}
+    context = SimpleNamespace(param_names=['tau', 'alif_trace_tau'], projection_config=projection_config)
+    update_eprop_adaptation_trace_tau([3., 12.], context)
+    assert projection_config['H1']['E']['Input']['E']['learning_rule_kwargs'] == {'adaptation_trace_tau': 12.}
+    assert 'learning_rule_kwargs' not in projection_config['H1']['E']['H1']['SomaI']
+    assert projection_config['Output']['E']['H1']['E']['learning_rule_kwargs'] == {}
+
+
+def test_2ACDC_inhibitory_sizes_are_pinned():
+    # optimize configs that have I sizes among their params pin them (20% of hidden E; Output I = Output E) via
+    # default_params instead of searching them (sizes are int-truncated, so a search over them is a staircase)
+    config_dir = os.path.join(os.path.dirname(EIANN.__file__), 'optimize', 'optimize_config', '2ACDC')
+    checked = 0
+    for file_name in sorted(os.listdir(config_dir)):
+        config = read_from_yaml(os.path.join(config_dir, file_name))
+        if 'H_I_size' not in (config.get('bounds') or {}):
+            continue
+        default_params = config.get('default_params') or {}
+        assert (default_params.get('H_I_size'), default_params.get('Output_I_size')) == (10, 2), file_name
+        checked += 1
+    assert checked > 0
 
 
 @pytest.mark.parametrize('learning_rule', ['Eprop_SomaI', 'Eprop_Window'])
@@ -1236,19 +1319,65 @@ def test_eprop_alif_only_supported_by_eprop(learning_rule):
         compute_learning_rule_updates(network, output, output.detach() + 1.)
 
 
-@pytest.mark.parametrize('model, rule, algorithm', [('eprop_bpDale_ALIF_relu_SGD', 'Eprop', OnlineQLearning),
-                                                    ('bpDale_ALIF_relu_SGD', 'Backprop', QLearning)])
-def test_2ACDC_ALIF_networks(model, rule, algorithm):
-    network = build_2ACDC_network(model, date='20261130')
+def build_2ACDC_network_at_x0(optimize_config_name, seed=0):
+    """
+    Network of a 2ACDC optimize config at its x0 (default_params override x0, as in nested), with the config's
+    update_context functions applied. Returns the network and the algorithm kwargs.
+    """
+    pytest.importorskip('nested')
+    from copy import deepcopy
+    from types import SimpleNamespace
+    import EIANN.optimize.network_rl_config_updates as updates
+    root = os.path.dirname(EIANN.__file__)
+    config = read_from_yaml(os.path.join(root, 'optimize', 'optimize_config', '2ACDC', optimize_config_name))
+    network_config = read_from_yaml(os.path.join(root, config['kwargs']['network_config_file_path']))
+    x0 = dict(config['x0'], **(config.get('default_params') or {}))
+    param_names = list(config['bounds'])
+    context = SimpleNamespace(param_names=param_names, layer_config=network_config['layer_config'],
+                              projection_config=network_config['projection_config'],
+                              training_kwargs=network_config['training_kwargs'],
+                              algorithm_kwargs=deepcopy(config['kwargs']['algorithm_kwargs']))
+    for item in config['update_context']:
+        getattr(updates, item['function'])([x0[name] for name in param_names], context)
+    network = nt.Network(context.layer_config, context.projection_config, seed=seed, **context.training_kwargs)
+    return network, context.algorithm_kwargs
+
+
+def test_2ACDC_ALIF_step_clock_network_at_x0():
+    # the 15-substep networks are unstable at their yaml's raw weight scales, so build at the optimize config's x0
+    network, algorithm_kwargs = build_2ACDC_network_at_x0(
+        '20261201_nested_optimize_EIANN_2_hidden_2ACDC_eprop_bpDale_ALIF_step_clock_relu_SGD_config.yaml')
+    assert network.forward_steps == 15 and algorithm_kwargs['trace_clock'] == 'step'
+    assert (network.populations['H1SomaI'].size, network.populations['OutputSomaI'].size) == (10, 2)
+    for name in ('H1E', 'H2E'):
+        population = network.populations[name]
+        assert (population.adaptation_beta, population.adaptation_tau) == (1., 150.)
+    for name, projection in network.projections.items():
+        if type(projection.learning_rule).__name__ == 'Eprop':
+            assert (projection.learning_rule.trace_tau, projection.learning_rule.adaptation_trace_tau) == \
+                   (pytest.approx(1.3090031807816196), 10.), name
+    algorithm_kwargs.pop('epsilon_min', None)
+    algo = OnlineQLearning(network, persistent_state=True, seed=0, epsilon_min=0., **algorithm_kwargs)
+    algo.learn(ScheduledEnv(RandomSchedule(make_2ACDC_tracks(), seed=0)), episodes=2)
+    assert np.isfinite(algo.loss_history).all()
+    for projection in network.projections.values():
+        assert torch.isfinite(projection.weight).all()
+
+
+@pytest.mark.parametrize('model, date, rule, algorithm, trace_clock, adaptation_tau', [
+    ('eprop_bpDale_ALIF_relu_SGD', '20261130', 'Eprop', OnlineQLearning, 'substep', 50.),
+    ('bpDale_ALIF_relu_SGD', '20261130', 'Backprop', QLearning, None, 50.)])
+def test_2ACDC_ALIF_networks(model, date, rule, algorithm, trace_clock, adaptation_tau):
+    network = build_2ACDC_network(model, date=date)
     for name, population in network.populations.items():
         assert isinstance(population, nt.ALIFPopulation) == (name in ('H1E', 'H2E')), name
         if name in ('H1E', 'H2E'):
-            assert (population.adaptation_beta, population.adaptation_tau) == (1., 50.)
+            assert (population.adaptation_beta, population.adaptation_tau) == (1., adaptation_tau)
     for name, projection in network.projections.items():
         learned = projection.pre.name != 'SomaI' and projection.post.name != 'SomaI'
         expected = rule if learned or rule == 'Backprop' else 'LearningRule'
         assert type(projection.learning_rule).__name__ == expected, name
-    kwargs = {'trace_clock': 'substep', 'accumulate_updates': True} if algorithm is OnlineQLearning else {}
+    kwargs = {'trace_clock': trace_clock, 'accumulate_updates': True} if algorithm is OnlineQLearning else {}
     algo = algorithm(network, persistent_state=True, seed=0, **kwargs)
     algo.learn(ScheduledEnv(RandomSchedule(make_2ACDC_tracks(), seed=0)), episodes=2)
     assert np.isfinite(algo.loss_history).all()

@@ -131,7 +131,9 @@ bounds:
     gamma:
         - 0.01
         - 0.99
-default_params:
+default_params: # I sizes pinned (20% of hidden E; Output I = Output E), not searched
+    H_I_size: 10
+    Output_I_size: 2
 kwargs:
     network_id: 1
     task_id: 2
@@ -220,8 +222,8 @@ x0:
     Output_I_Output_E_init_weight_scale: 0.21986736823621184
     Output_I_H2_E_init_weight_scale: 0.8093417138412852
     Output_I_Output_I_init_weight_scale: 1.5466764661394883
-    H_I_size: 10
-    Output_I_size: 2
+    H_I_size: 10.
+    Output_I_size: 2.
     tau: 3.0
     epsilon: 0.6070376073482587
     epsilon_decay: 0.9984025483962401
