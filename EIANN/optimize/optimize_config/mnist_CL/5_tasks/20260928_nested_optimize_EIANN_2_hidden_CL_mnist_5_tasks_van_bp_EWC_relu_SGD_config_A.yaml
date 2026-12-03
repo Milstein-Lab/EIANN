@@ -6,8 +6,8 @@ bounds:
         - 0.0001
         - 1.
     ewc_lambda:
-        - 0.1
-        - 10000.
+        - 100.
+        - 1e8
     H1_init_weight_scale:
         - 0.01
         - 10.

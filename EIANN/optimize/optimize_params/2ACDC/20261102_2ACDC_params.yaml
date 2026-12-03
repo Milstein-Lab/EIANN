@@ -24,61 +24,60 @@ eprop_relu_SGD:
     tau: 2.1984036407984133
 
 bpDale_relu_SGD:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
     # reward: 1.0
-    H_E_E_learning_rate: 0.5377622051505293
-    H_E_I_learning_rate: 0.5478208538121427
-    H_I_E_learning_rate: 0.23576837422457858
-    Output_E_E_learning_rate: 1.613635246099913
-    H1_E_Input_E_init_weight_scale: 3.7214412441385196
-    H1_E_H1_E_init_weight_scale: 0.998621782596121
-    H1_E_H1_I_init_weight_scale: 1.0187324131060314
-    H1_I_Input_E_init_weight_scale: 2.429512689440876
-    H1_I_H1_E_init_weight_scale: 4.505057926718641
-    H1_I_H1_I_init_weight_scale: 3.558068200035321
-    H2_E_H1_E_init_weight_scale: 4.512538757439094
-    H2_E_H2_I_init_weight_scale: 1.9143464689429543
-    H2_I_H1_E_init_weight_scale: 4.293229108139604
-    H2_I_H2_E_init_weight_scale: 2.48576612348976
-    H2_I_H2_I_init_weight_scale: 1.1831431848250182
-    Output_E_H2_E_init_weight_scale: 0.8233809103653791
-    Output_E_Output_I_init_weight_scale: 0.11396025969688464
-    Output_I_H2_E_init_weight_scale: 1.3418183321301613
-    Output_I_Output_E_init_weight_scale: 3.2001022955530036
-    Output_I_Output_I_init_weight_scale: 4.868601566835994
-    H_I_size: 7.980238210743559
-    Output_I_size: 1.393766896124643
-    epsilon: 0.30667534883638625
-    epsilon_decay: 0.9996086137614943
-    gamma: 0.05876397880092175
+    H_E_E_learning_rate: 0.4871518126799558
+    H_E_I_learning_rate: 0.9069549805422445
+    H_I_E_learning_rate: 0.28838723735612065
+    Output_E_E_learning_rate: 1.7763380265406934
+    H1_E_Input_E_init_weight_scale: 4.6306104994511985
+    H1_E_H1_E_init_weight_scale: 1.1608102413949273
+    H1_E_H1_I_init_weight_scale: 5.504661919249308
+    H1_I_Input_E_init_weight_scale: 1.8201180542586415
+    H1_I_H1_E_init_weight_scale: 0.9652823905007798
+    H1_I_H1_I_init_weight_scale: 2.205607410936961
+    H2_E_H1_E_init_weight_scale: 0.7704503795136807
+    H2_E_H2_I_init_weight_scale: 0.6817249251238685
+    H2_I_H1_E_init_weight_scale: 0.5865702370866966
+    H2_I_H2_E_init_weight_scale: 3.097739995158713
+    H2_I_H2_I_init_weight_scale: 0.6360568794221096
+    Output_E_H2_E_init_weight_scale: 2.741427793845822
+    Output_E_Output_I_init_weight_scale: 0.7586672101067082
+    Output_I_H2_E_init_weight_scale: 5.738679483035174
+    Output_I_Output_E_init_weight_scale: 1.1112726674856086
+    Output_I_Output_I_init_weight_scale: 3.120838157596907
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    epsilon: 0.8948454088256615
+    epsilon_decay: 0.9987997480167752
+    gamma: 0.016933316147664385
+
 
 # python -m nested.analyze --framework=serial --config-file-path=optimize/optimize_config/2ACDC/20261111_nested_optimize_EIANN_2_hidden_2ACDC_bpDale_frozenI_relu_SGD_config.yaml --param-file-path=optimize/optimize_params/2ACDC/20261102_2ACDC_params.yaml --model-key=bpDale_frozenI_relu_SGD --output-dir=data/2ACDC --label=bpDale_frozenI_relu_SGD --export --num_instances=5 --retrain=True --status_bar=True --disp --plot --plot_dir=data/2ACDC/plots --plot_format=png
 bpDale_frozenI_relu_SGD:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
-    # reward: 0.9804999999999999
-    H_E_E_learning_rate: 1.9178760897274374
-    Output_E_E_learning_rate: 0.2150795981576746
-    H1_E_Input_E_init_weight_scale: 2.5939292371334095
-    H1_E_H1_E_init_weight_scale: 0.2926201061466812
-    H1_E_H1_I_init_weight_scale: 2.4209727121690547
-    H1_I_Input_E_init_weight_scale: 1.2325433190613213
-    H1_I_H1_E_init_weight_scale: 0.6069620466232882
-    H1_I_H1_I_init_weight_scale: 2.649171141001572
-    H2_E_H1_E_init_weight_scale: 4.806814032042344
-    H2_E_H2_I_init_weight_scale: 1.1863002479032638
-    H2_I_H1_E_init_weight_scale: 5.217745632263721
-    H2_I_H2_E_init_weight_scale: 3.475763699629539
-    H2_I_H2_I_init_weight_scale: 3.311254329200576
-    Output_E_H2_E_init_weight_scale: 0.341330330500314
-    Output_E_Output_I_init_weight_scale: 1.0737398033513836
-    Output_I_H2_E_init_weight_scale: 3.059863679006987
-    Output_I_Output_E_init_weight_scale: 0.44322966849030365
-    Output_I_Output_I_init_weight_scale: 1.7771467519724515
-    H_I_size: 12.191564555790027
-    Output_I_size: 1.2992780248234757
-    epsilon: 0.9407027947722097
-    epsilon_decay: 0.9784324305935972
-    gamma: 0.737321765071606
+    # reward: 0.9639999999999999
+    H_E_E_learning_rate: 0.6491466958958163
+    Output_E_E_learning_rate: 0.5907876054764464
+    H1_E_Input_E_init_weight_scale: 3.959944008600331
+    H1_E_H1_E_init_weight_scale: 0.1529986703268046
+    H1_E_H1_I_init_weight_scale: 2.8994138385032513
+    H1_I_Input_E_init_weight_scale: 0.5599215915849886
+    H1_I_H1_E_init_weight_scale: 2.8346180091713364
+    H1_I_H1_I_init_weight_scale: 3.8153679032836663
+    H2_E_H1_E_init_weight_scale: 0.64292520894941
+    H2_E_H2_I_init_weight_scale: 0.7607650756013203
+    H2_I_H1_E_init_weight_scale: 0.6188986457035197
+    H2_I_H2_E_init_weight_scale: 0.6280768809508189
+    H2_I_H2_I_init_weight_scale: 1.483068852810788
+    Output_E_H2_E_init_weight_scale: 5.785349864605202
+    Output_E_Output_I_init_weight_scale: 1.4563792155576258
+    Output_I_H2_E_init_weight_scale: 2.4856500669665103
+    Output_I_Output_E_init_weight_scale: 0.11477071106131548
+    Output_I_Output_I_init_weight_scale: 1.216558546281972
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    epsilon: 0.24757265032582557
+    epsilon_decay: 0.9181600419206482
+    gamma: 0.8749413334362559
 
 bpDale_15steps_relu_SGD:
     # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
@@ -137,32 +136,32 @@ bpDale_frozenI_15steps_relu_SGD:
     gamma: 0.17331917549389222
 
 eprop_bpDale_relu_SGD:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
-    # reward: 0.9019999999999998
-    H_E_E_learning_rate: 0.07758953807021901
-    Output_E_E_learning_rate: 0.15256869852044858
-    H1_E_Input_E_init_weight_scale: 1.5819896483666573
-    H1_E_H1_E_init_weight_scale: 0.15928377605705749
-    H1_E_H1_I_init_weight_scale: 0.763769065179977
-    H1_I_Input_E_init_weight_scale: 2.5994293536278597
-    H1_I_H1_E_init_weight_scale: 2.2855359518986957
-    H1_I_H1_I_init_weight_scale: 1.013155317660376
-    H2_E_H1_E_init_weight_scale: 0.39996175967461556
-    H2_E_H2_I_init_weight_scale: 0.6684845069283567
-    H2_I_H1_E_init_weight_scale: 0.8546102947930063
-    H2_I_H2_E_init_weight_scale: 0.6417783757686177
-    H2_I_H2_I_init_weight_scale: 1.4312525645420195
-    Output_E_H2_E_init_weight_scale: 3.374220868281835
-    Output_E_Output_I_init_weight_scale: 0.41594491571333786
-    Output_I_H2_E_init_weight_scale: 0.5417812233223569
-    Output_I_Output_E_init_weight_scale: 0.26106307414084623
-    Output_I_Output_I_init_weight_scale: 0.04901211718784201
-    H_I_size: 13.105096756936236
-    Output_I_size: 1.752959928215772
-    epsilon: 0.16416804153820586
-    epsilon_decay: 0.9901643173516512
-    gamma: 0.9284098636510926
-    tau: 2.818549755943454
+    # reward: 0.9059999999999999
+    H_E_E_learning_rate: 0.06471484836638072
+    Output_E_E_learning_rate: 0.10256027799234937
+    H1_E_Input_E_init_weight_scale: 2.130735788789716
+    H1_E_H1_E_init_weight_scale: 0.20877467880562722
+    H1_E_H1_I_init_weight_scale: 1.474892994678463
+    H1_I_Input_E_init_weight_scale: 1.2182321349589622
+    H1_I_H1_E_init_weight_scale: 5.581729260714247
+    H1_I_H1_I_init_weight_scale: 2.565023123958537
+    H2_E_H1_E_init_weight_scale: 0.37815410775323677
+    H2_E_H2_I_init_weight_scale: 0.24170554111457038
+    H2_I_H1_E_init_weight_scale: 1.6659093926243813
+    H2_I_H2_E_init_weight_scale: 4.18231243854901
+    H2_I_H2_I_init_weight_scale: 1.4984245511567045
+    Output_E_H2_E_init_weight_scale: 1.4088815016916134
+    Output_E_Output_I_init_weight_scale: 0.037422611717891296
+    Output_I_H2_E_init_weight_scale: 1.9271573358927716
+    Output_I_Output_E_init_weight_scale: 0.48613065488570484
+    Output_I_Output_I_init_weight_scale: 2.8335742794427103
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    epsilon: 0.0620959002931483
+    epsilon_decay: 0.967705214805528
+    gamma: 0.9622189730354099
+    tau: 3.1778372745111856
+
 
 eprop_bpDale_learnedI_relu_SGD:
     # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
@@ -312,129 +311,129 @@ eprop_window_bpDale_relu_SGD:
 #     gamma: 0.1
 
 BTSP_Continuous:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
-    # reward: 0.8740000000000008
-    H_E_FF_E_max_weight_scale: 3.7094529709618445
-    H1_E_Input_E_init_weight_factor: 0.1080743631765481
-    H1_E_H1_E_max_weight_scale: 0.21418232157258738
-    H1_E_H1_E_init_weight_factor: 0.4551219013775398
-    H_E_E_learning_rate: 0.0708247201425298
-    H1_E_H2_E_weight_scale: 0.11219161545267398
-    neg_rate_th: 0.05602892530676928
-    max_pop_fraction: 0.3107739597458394
-    tau_ET: 0.10452720967177066
-    tau_IS: 0.2841065429398999
-    dep_th: 0.3588437418409771
-    dep_width: 0.16699561946739985
-    H1_E_H1_SomaI_init_weight_scale: 0.2577269086070126
-    H1_SomaI_H1_E_init_weight_scale: 0.7780194583930521
-    H1_SomaI_Input_E_init_weight_scale: 0.9298567795053674
-    H1_SomaI_H1_SomaI_init_weight_scale: 7.218395862153658
-    H1_E_H1_DendI_init_weight_scale: 0.27788073015040765
-    H_E_DendI_learning_rate: 0.06875938372062354
-    H1_DendI_H1_E_weight_scale: 3.279436932108266
-    H1_DendI_H1_DendI_weight_scale: 1.6702468649871822
-    DendI_E_learning_rate: 0.06063513691627774
-    DendI_DendI_learning_rate: 0.12151591745317084
-    H2_E_H1_E_init_weight_factor: 0.35245013874942305
-    H2_E_Output_E_weight_scale: 1.3056956089732714
-    H2_E_H2_SomaI_init_weight_scale: 0.6089053744517855
-    H2_SomaI_H2_E_init_weight_scale: 1.7187684392857523
-    H2_SomaI_H1_E_init_weight_scale: 1.1785719328321753
-    H2_SomaI_H2_SomaI_init_weight_scale: 2.2643483391214936
-    H2_E_H2_DendI_init_weight_scale: 1.314318318243154
-    H2_DendI_H2_E_weight_scale: 1.9146664035702678
-    H2_DendI_H2_DendI_weight_scale: 1.6220327365698948
-    Output_E_H2_E_max_weight_scale: 13.007090490079305
-    Output_E_H2_E_init_weight_factor: 0.5503994812373131
-    Output_E_H2_E_learning_rate: 0.04812668726083615
-    Output_E_Output_I_init_weight_scale: 1.3749180866043318
-    Output_I_Output_E_init_weight_scale: 0.3805731992214334
-    Output_I_H2_E_init_weight_scale: 0.10532723316919444
-    Output_I_Output_I_init_weight_scale: 0.49229199630720605
-    H_I_size: 8.374502191440559
-    Output_I_size: 1.199418191144955
-    tau: 2.1915421692473527
-    epsilon: 0.3371891557860378
-    epsilon_decay: 0.969233359625486
-    gamma: 0.5651996438311566
+    # reward: 0.9035000000000011
+    H_E_FF_E_max_weight_scale: 11.036399640757624
+    H1_E_Input_E_init_weight_factor: 0.3541074709665634
+    H1_E_H1_E_max_weight_scale: 0.03986114073329475
+    H1_E_H1_E_init_weight_factor: 0.43489727858288807
+    H_E_E_learning_rate: 0.028636753483085704
+    H1_E_H2_E_weight_scale: 0.17598401847965964
+    neg_rate_th: 0.05179574818441246
+    max_pop_fraction: 0.02334035028893852
+    tau_ET: 0.13182871369605773
+    tau_IS: 0.20575205461313742
+    dep_th: 0.37571592897578443
+    dep_width: 0.3807693638222717
+    H1_E_H1_SomaI_init_weight_scale: 2.020596256080798
+    H1_SomaI_H1_E_init_weight_scale: 0.8426194740238165
+    H1_SomaI_Input_E_init_weight_scale: 1.486324427592348
+    H1_SomaI_H1_SomaI_init_weight_scale: 9.330252784170698
+    H1_E_H1_DendI_init_weight_scale: 0.11843999807665112
+    H_E_DendI_learning_rate: 0.0250201969118107
+    H1_DendI_H1_E_weight_scale: 1.6097440170203847
+    H1_DendI_H1_DendI_weight_scale: 0.201161307499597
+    DendI_E_learning_rate: 0.06740228560328002
+    DendI_DendI_learning_rate: 0.05307160196607251
+    H2_E_H1_E_init_weight_factor: 0.051385569760627366
+    H2_E_Output_E_weight_scale: 1.846493220915807
+    H2_E_H2_SomaI_init_weight_scale: 0.9058165428016219
+    H2_SomaI_H2_E_init_weight_scale: 1.8746589279552548
+    H2_SomaI_H1_E_init_weight_scale: 0.01876658611418124
+    H2_SomaI_H2_SomaI_init_weight_scale: 0.7943053613012581
+    H2_E_H2_DendI_init_weight_scale: 1.619428353235402
+    H2_DendI_H2_E_weight_scale: 1.279747528583967
+    H2_DendI_H2_DendI_weight_scale: 0.9711931996325405
+    Output_E_H2_E_max_weight_scale: 4.801075820171938
+    Output_E_H2_E_init_weight_factor: 0.36419074456890116
+    Output_E_H2_E_learning_rate: 0.012801069008911052
+    Output_E_Output_I_init_weight_scale: 0.4706810851158937
+    Output_I_Output_E_init_weight_scale: 0.09441830686655461
+    Output_I_H2_E_init_weight_scale: 0.35533054794577046
+    Output_I_Output_I_init_weight_scale: 1.2504499963285163
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    tau: 2.7735064786752677
+    epsilon: 0.1348365824933885
+    epsilon_decay: 0.9586423382414171
+    gamma: 0.39443110863333086
+
 
 BTSP_Eprop:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
-    # reward: 0.8735000000000008
-    H_E_FF_E_max_weight_scale: 3.7703819986014686
-    H1_E_Input_E_init_weight_factor: 0.3354791459291462
-    H1_E_H1_E_max_weight_scale: 1.4763085628056973
-    H1_E_H1_E_init_weight_factor: 0.1558338204557576
-    H_E_E_learning_rate: 0.05703998160748539
-    H1_E_H2_E_weight_scale: 4.126263324169759
-    neg_rate_th: 0.03738790648322572
-    max_pop_fraction: 0.03471742499633544
-    tau_ET: 0.8621056971316725
-    tau_IS: 0.4544755884092124
-    dep_th: 0.5673766432682288
-    dep_width: 0.18216785824776094
-    H1_E_H1_SomaI_init_weight_scale: 0.799647021624649
-    H1_SomaI_H1_E_init_weight_scale: 1.2629451062603123
-    H1_SomaI_Input_E_init_weight_scale: 3.314535382170911
-    H1_SomaI_H1_SomaI_init_weight_scale: 5.236454976726629
-    H1_E_H1_DendI_init_weight_scale: 0.49854052451269487
-    H_E_DendI_learning_rate: 0.024770919754761006
-    H1_DendI_H1_E_weight_scale: 1.8932918289746268
-    H1_DendI_H1_DendI_weight_scale: 0.5332322699042795
-    DendI_E_learning_rate: 0.06540528532134453
-    DendI_DendI_learning_rate: 0.3007900125852356
-    H2_E_H1_E_init_weight_factor: 0.5494141016406564
-    H2_E_Output_E_weight_scale: 0.5658340422153371
-    H2_E_H2_SomaI_init_weight_scale: 1.6430668736975453
-    H2_SomaI_H2_E_init_weight_scale: 0.36382964076290425
-    H2_SomaI_H1_E_init_weight_scale: 0.9288396965609017
-    H2_SomaI_H2_SomaI_init_weight_scale: 1.727104966560426
-    H2_E_H2_DendI_init_weight_scale: 2.167361264024793
-    H2_DendI_H2_E_weight_scale: 0.5466399585599958
-    H2_DendI_H2_DendI_weight_scale: 1.3380875158918326
-    Output_E_H2_E_max_weight_scale: 11.594562605463974
-    Output_E_H2_E_init_weight_factor: 0.39677920441188097
-    Output_E_H2_E_learning_rate: 0.028586264863973473
-    Output_E_Output_I_init_weight_scale: 0.854350849005132
-    Output_I_Output_E_init_weight_scale: 0.6393911870452725
-    Output_I_H2_E_init_weight_scale: 0.5194436463746569
-    Output_I_Output_I_init_weight_scale: 4.3556624066248455
-    H_I_size: 9.958161836285319
-    Output_I_size: 1.7112772968692114
-    tau: 4.275924461250339
-    epsilon: 0.17958332460358997
-    epsilon_decay: 0.9978033424236231
-    gamma: 0.6066074704660915
+    # reward: 0.7115000000000006
+    H_E_FF_E_max_weight_scale: 8.295238918744795
+    H1_E_Input_E_init_weight_factor: 0.5741695222124487
+    H1_E_H1_E_max_weight_scale: 2.4360148900412297
+    H1_E_H1_E_init_weight_factor: 0.04822542481244688
+    H_E_E_learning_rate: 0.2260713302162376
+    H1_E_H2_E_weight_scale: 1.0156544953623068
+    neg_rate_th: 0.19491140706684168
+    max_pop_fraction: 0.78597813782518
+    tau_ET: 1.8099125278158488
+    tau_IS: 0.2879365129584902
+    dep_th: 0.03309984788297589
+    dep_width: 0.20194579416984845
+    H1_E_H1_SomaI_init_weight_scale: 0.6845504702491924
+    H1_SomaI_H1_E_init_weight_scale: 1.4667487071155958
+    H1_SomaI_Input_E_init_weight_scale: 0.8201629479966506
+    H1_SomaI_H1_SomaI_init_weight_scale: 0.9889170588240237
+    H1_E_H1_DendI_init_weight_scale: 0.4112732092865347
+    H_E_DendI_learning_rate: 0.008171129200878993
+    H1_DendI_H1_E_weight_scale: 0.13831318252385189
+    H1_DendI_H1_DendI_weight_scale: 4.610265932650633
+    DendI_E_learning_rate: 0.13347740065257185
+    DendI_DendI_learning_rate: 0.10725150004342852
+    H2_E_H1_E_init_weight_factor: 0.21628532714331267
+    H2_E_Output_E_weight_scale: 0.49289349866233706
+    H2_E_H2_SomaI_init_weight_scale: 1.2121440770072174
+    H2_SomaI_H2_E_init_weight_scale: 0.054529354769883256
+    H2_SomaI_H1_E_init_weight_scale: 0.9178479015777811
+    H2_SomaI_H2_SomaI_init_weight_scale: 1.0729456678698615
+    H2_E_H2_DendI_init_weight_scale: 8.942844508808678
+    H2_DendI_H2_E_weight_scale: 1.5477103952699323
+    H2_DendI_H2_DendI_weight_scale: 1.7185276247001844
+    Output_E_H2_E_max_weight_scale: 1.3303741017030908
+    Output_E_H2_E_init_weight_factor: 0.831160035346557
+    Output_E_H2_E_learning_rate: 0.074280565569677
+    Output_E_Output_I_init_weight_scale: 0.06173170751860747
+    Output_I_Output_E_init_weight_scale: 1.4287363544810172
+    Output_I_H2_E_init_weight_scale: 0.12826129840786538
+    Output_I_Output_I_init_weight_scale: 4.108613911055926
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    tau: 2.2918482919709486
+    epsilon: 0.4084560733839145
+    epsilon_decay: 0.9753828860498056
+    gamma: 0.27768378606777494
+
     
 eprop_bpDale_step_clock_relu_SGD:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
-    # reward: 0.9235
-    H_E_E_learning_rate: 0.32173701001213345
-    Output_E_E_learning_rate: 0.0016608203918800084
-    H1_E_Input_E_init_weight_scale: 7.796286568800009
-    H1_E_H1_E_init_weight_scale: 0.9854815886206736
-    H1_E_H1_I_init_weight_scale: 5.2744773407962535
-    H1_I_Input_E_init_weight_scale: 1.388497751591686
-    H1_I_H1_E_init_weight_scale: 0.9219758913152428
-    H1_I_H1_I_init_weight_scale: 2.8409095185560784
-    H2_E_H1_E_init_weight_scale: 2.3335411998770588
-    H2_E_H2_I_init_weight_scale: 1.5445899276275838
-    H2_I_H1_E_init_weight_scale: 1.9117478761713689
-    H2_I_H2_E_init_weight_scale: 1.6033436204725733
-    H2_I_H2_I_init_weight_scale: 1.7282680329730271
-    Output_E_H2_E_init_weight_scale: 1.6836636622695789
-    Output_E_Output_I_init_weight_scale: 0.19075345528745977
-    Output_I_H2_E_init_weight_scale: 1.335615470430437
-    Output_I_Output_E_init_weight_scale: 2.3977349128052623
-    Output_I_Output_I_init_weight_scale: 2.105167509881236
-    H_I_size: 11.862250213031118
-    Output_I_size: 1.7032156235552824
-    epsilon: 0.03824169471689701
-    epsilon_decay: 0.9586952498828678
-    gamma: 0.9652722339953486
-    tau: 6.2881332629798194
-    trace_tau: 1.3090031807816196
+    # reward: 0.9209999999999999
+    H_E_E_learning_rate: 0.2957754451225366
+    Output_E_E_learning_rate: 0.06712243478516107
+    H1_E_Input_E_init_weight_scale: 4.04846963647795
+    H1_E_H1_E_init_weight_scale: 0.15972122456470872
+    H1_E_H1_I_init_weight_scale: 1.7037815523164865
+    H1_I_Input_E_init_weight_scale: 2.993203329224613
+    H1_I_H1_E_init_weight_scale: 5.241591402433576
+    H1_I_H1_I_init_weight_scale: 3.3255999745239997
+    H2_E_H1_E_init_weight_scale: 1.6734627784035716
+    H2_E_H2_I_init_weight_scale: 1.2609253176088826
+    H2_I_H1_E_init_weight_scale: 2.915237949333512
+    H2_I_H2_E_init_weight_scale: 0.8114361416277152
+    H2_I_H2_I_init_weight_scale: 1.7546679388933488
+    Output_E_H2_E_init_weight_scale: 2.123576299355814
+    Output_E_Output_I_init_weight_scale: 0.19690284005826802
+    Output_I_H2_E_init_weight_scale: 0.5667700331098394
+    Output_I_Output_E_init_weight_scale: 1.6194816738381073
+    Output_I_Output_I_init_weight_scale: 1.258711127719265
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    epsilon: 0.11747234713546645
+    epsilon_decay: 0.9762476134699357
+    gamma: 0.9622837830345865
+    tau: 6.263429932985151
+    trace_tau: 1.1954396528543896
+
 
 eprop_bpDale_step_clock_relu_SGD_r02:
     # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
@@ -466,100 +465,99 @@ eprop_bpDale_step_clock_relu_SGD_r02:
     trace_tau: 1.3216585124726636
 
 BTSP_Continuous_step_clock:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
-    # reward: 0.8075000000000003
-    H_E_FF_E_max_weight_scale: 4.001344253814724
-    H1_E_Input_E_init_weight_factor: 0.2956727734477697
-    H1_E_H1_E_max_weight_scale: 0.42572131313117706
-    H1_E_H1_E_init_weight_factor: 0.3387799786770326
-    H_E_E_learning_rate: 0.0805492319693777
-    H1_E_H2_E_weight_scale: 1.5147666551999222
-    neg_rate_th: 0.011809671088964984
-    max_pop_fraction: 0.24102738503704335
-    tau_ET: 0.13292399543159025
-    tau_IS: 0.14808174713692845
-    dep_th: 0.2491332278691968
-    dep_width: 0.2681024344691796
-    H1_E_H1_SomaI_init_weight_scale: 2.1897589152596924
-    H1_SomaI_H1_E_init_weight_scale: 7.138554821373777
-    H1_SomaI_Input_E_init_weight_scale: 0.16317695264348833
-    H1_SomaI_H1_SomaI_init_weight_scale: 1.804554721283817
-    H1_E_H1_DendI_init_weight_scale: 1.4781286582052007
-    H_E_DendI_learning_rate: 0.01829673991895061
-    H1_DendI_H1_E_weight_scale: 9.621899215623474
-    H1_DendI_H1_DendI_weight_scale: 0.383855748880112
-    DendI_E_learning_rate: 0.029880881023848664
-    DendI_DendI_learning_rate: 0.0331361205252296
-    H2_E_H1_E_init_weight_factor: 0.15316222088186374
-    H2_E_Output_E_weight_scale: 2.1583315697984875
-    H2_E_H2_SomaI_init_weight_scale: 0.22838008063357806
-    H2_SomaI_H2_E_init_weight_scale: 0.9707396142348428
-    H2_SomaI_H1_E_init_weight_scale: 3.3085495620809406
-    H2_SomaI_H2_SomaI_init_weight_scale: 3.6143893261752837
-    H2_E_H2_DendI_init_weight_scale: 3.7990341332862223
-    H2_DendI_H2_E_weight_scale: 5.817258467633492
-    H2_DendI_H2_DendI_weight_scale: 0.6104359617201586
-    Output_E_H2_E_max_weight_scale: 5.492059938424043
-    Output_E_H2_E_init_weight_factor: 0.6522583152464629
-    Output_E_H2_E_learning_rate: 0.1086954154174879
-    Output_E_Output_I_init_weight_scale: 3.9337203500764204
-    Output_I_Output_E_init_weight_scale: 0.6811730608152344
-    Output_I_H2_E_init_weight_scale: 0.022169913219702138
-    Output_I_Output_I_init_weight_scale: 0.30875725196716364
-    H_I_size: 8.388810196530416
-    Output_I_size: 1.239257087389946
-    tau: 5.758678539061222
-    epsilon: 0.32867587015213723
-    epsilon_decay: 0.9570645530470198
-    gamma: 0.1491548746130547
+    # reward: 0.917500000000001
+    H_E_FF_E_max_weight_scale: 2.4167493296778346
+    H1_E_Input_E_init_weight_factor: 0.28076453993555983
+    H1_E_H1_E_max_weight_scale: 1.2222652276658788
+    H1_E_H1_E_init_weight_factor: 0.2890651672487897
+    H_E_E_learning_rate: 0.05884071904048311
+    H1_E_H2_E_weight_scale: 0.5593902625271354
+    neg_rate_th: 0.002295760299710679
+    max_pop_fraction: 0.3851201435510344
+    tau_ET: 0.3463102851030632
+    tau_IS: 0.4502594611213199
+    dep_th: 0.08716202946287856
+    dep_width: 0.12425289137510023
+    H1_E_H1_SomaI_init_weight_scale: 0.6145792289486778
+    H1_SomaI_H1_E_init_weight_scale: 1.9149328158129892
+    H1_SomaI_Input_E_init_weight_scale: 0.8998816410707925
+    H1_SomaI_H1_SomaI_init_weight_scale: 3.6465384897136888
+    H1_E_H1_DendI_init_weight_scale: 0.6833009176895039
+    H_E_DendI_learning_rate: 0.2379632781594455
+    H1_DendI_H1_E_weight_scale: 6.70524228485792
+    H1_DendI_H1_DendI_weight_scale: 1.5248399638162553
+    DendI_E_learning_rate: 0.10278055279713776
+    DendI_DendI_learning_rate: 0.24032954360017597
+    H2_E_H1_E_init_weight_factor: 0.12621209129663663
+    H2_E_Output_E_weight_scale: 2.963041222370078
+    H2_E_H2_SomaI_init_weight_scale: 1.6772620843878983
+    H2_SomaI_H2_E_init_weight_scale: 1.1613956406101824
+    H2_SomaI_H1_E_init_weight_scale: 0.14341924734417472
+    H2_SomaI_H2_SomaI_init_weight_scale: 8.179821102529349
+    H2_E_H2_DendI_init_weight_scale: 1.216036747648434
+    H2_DendI_H2_E_weight_scale: 0.8951065068887526
+    H2_DendI_H2_DendI_weight_scale: 1.1959862109871038
+    Output_E_H2_E_max_weight_scale: 6.3071067632456534
+    Output_E_H2_E_init_weight_factor: 0.3059901320769893
+    Output_E_H2_E_learning_rate: 0.01406694295609527
+    Output_E_Output_I_init_weight_scale: 0.041908492634202335
+    Output_I_Output_E_init_weight_scale: 0.17435003406509542
+    Output_I_H2_E_init_weight_scale: 1.063801812689534
+    Output_I_Output_I_init_weight_scale: 0.9645997341898075
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    tau: 6.126477385695827
+    epsilon: 0.3309308682271238
+    epsilon_decay: 0.9996943895152215
+    gamma: 0.08445891496509039
+
 
 BTSP_Eprop_step_clock:
-    # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2
-    # reward: 0.9060000000000012
-    H_E_FF_E_max_weight_scale: 2.3055891832982964
-    H1_E_Input_E_init_weight_factor: 0.8705334679790754
-    H1_E_H1_E_max_weight_scale: 0.24923732582134597
-    H1_E_H1_E_init_weight_factor: 0.20406210751108209
-    H_E_E_learning_rate: 0.05355681062049471
-    H1_E_H2_E_weight_scale: 3.061270860245317
-    neg_rate_th: 0.014622599375983219
-    max_pop_fraction: 0.3743620930676634
-    tau_ET: 0.8892235774588857
-    tau_IS: 0.12550711186248462
-    dep_th: 0.31830820282782474
-    dep_width: 0.03241258607474299
-    H1_E_H1_SomaI_init_weight_scale: 6.116361292654399
-    H1_SomaI_H1_E_init_weight_scale: 0.7632499750116126
-    H1_SomaI_Input_E_init_weight_scale: 0.2337397891692325
-    H1_SomaI_H1_SomaI_init_weight_scale: 2.034136576961828
-    H1_E_H1_DendI_init_weight_scale: 0.9430472534975245
-    H_E_DendI_learning_rate: 0.05848457280060173
-    H1_DendI_H1_E_weight_scale: 1.624160153572407
-    H1_DendI_H1_DendI_weight_scale: 0.6300974831921161
-    DendI_E_learning_rate: 0.1499258283262585
-    DendI_DendI_learning_rate: 0.0024044598762198717
-    H2_E_H1_E_init_weight_factor: 0.3588610211531261
-    H2_E_Output_E_weight_scale: 4.719160585959605
-    H2_E_H2_SomaI_init_weight_scale: 1.404862691439889
-    H2_SomaI_H2_E_init_weight_scale: 0.03018537109758017
-    H2_SomaI_H1_E_init_weight_scale: 1.200533877428424
-    H2_SomaI_H2_SomaI_init_weight_scale: 1.5747168963027844
-    H2_E_H2_DendI_init_weight_scale: 1.527478322212702
-    H2_DendI_H2_E_weight_scale: 3.0614695997773476
-    H2_DendI_H2_DendI_weight_scale: 1.0025285354208011
-    Output_E_H2_E_max_weight_scale: 2.82509952176593
-    Output_E_H2_E_init_weight_factor: 0.6583186192071978
-    Output_E_H2_E_learning_rate: 0.09944596344238162
-    Output_E_Output_I_init_weight_scale: 0.3463339994093099
-    Output_I_Output_E_init_weight_scale: 0.40879293118761545
-    Output_I_H2_E_init_weight_scale: 0.20742065530227327
-    Output_I_Output_I_init_weight_scale: 1.32294122052305
-    H_I_size: 8.491911486377841
-    Output_I_size: 1.5204003305136138
-    tau: 6.260110267030642
-    epsilon: 0.3193336784245898
-    epsilon_decay: 0.9973049857089906
-    gamma: 0.07850761707772584
+    # reward: 0.8975000000000012
+    H_E_FF_E_max_weight_scale: 3.3189765849995068
+    H1_E_Input_E_init_weight_factor: 0.935387310298852
+    H1_E_H1_E_max_weight_scale: 1.255767807080727
+    H1_E_H1_E_init_weight_factor: 0.2983750582961178
+    H_E_E_learning_rate: 0.012613185965380096
+    H1_E_H2_E_weight_scale: 0.8529104338208766
+    neg_rate_th: 0.003063708231402075
+    max_pop_fraction: 0.05028398658582589
+    tau_ET: 0.8493177626064469
+    tau_IS: 0.2564443255713206
+    dep_th: 0.12184427470746291
+    dep_width: 0.40405937450313434
+    H1_E_H1_SomaI_init_weight_scale: 7.7318489716810666
+    H1_SomaI_H1_E_init_weight_scale: 0.5504020984936202
+    H1_SomaI_Input_E_init_weight_scale: 0.17857597363718183
+    H1_SomaI_H1_SomaI_init_weight_scale: 2.258568595507317
+    H1_E_H1_DendI_init_weight_scale: 1.121363698550725
+    H_E_DendI_learning_rate: 0.16045973629986973
+    H1_DendI_H1_E_weight_scale: 1.5590070232116533
+    H1_DendI_H1_DendI_weight_scale: 0.9416674903238877
+    DendI_E_learning_rate: 0.4041741652777658
+    DendI_DendI_learning_rate: 0.005937483636486093
+    H2_E_H1_E_init_weight_factor: 0.11984827190659408
+    H2_E_Output_E_weight_scale: 0.9151185030061827
+    H2_E_H2_SomaI_init_weight_scale: 0.8090057664716896
+    H2_SomaI_H2_E_init_weight_scale: 4.597436602628862
+    H2_SomaI_H1_E_init_weight_scale: 0.7258807860324913
+    H2_SomaI_H2_SomaI_init_weight_scale: 6.40856843830828
+    H2_E_H2_DendI_init_weight_scale: 1.582493247188438
+    H2_DendI_H2_E_weight_scale: 2.140271156332691
+    H2_DendI_H2_DendI_weight_scale: 0.9478694228347068
+    Output_E_H2_E_max_weight_scale: 7.059426652028486
+    Output_E_H2_E_init_weight_factor: 0.40261604051348465
+    Output_E_H2_E_learning_rate: 0.0010545818314767576
+    Output_E_Output_I_init_weight_scale: 0.26901074402720443
+    Output_I_Output_E_init_weight_scale: 1.143674642822461
+    Output_I_H2_E_init_weight_scale: 0.35440189202061956
+    Output_I_Output_I_init_weight_scale: 0.804533300218841
+    H_I_size: 10.0
+    Output_I_size: 2.0
+    tau: 5.733057256437375
+    epsilon: 0.07611011619675938
+    epsilon_decay: 0.974310675160437
+    gamma: 0.4818058469028872
 
 bpDale_ALIF_relu_SGD:
     # NEEDS REOPTIMIZATION (20261201): optimized with I sizes searched (int-truncated); configs now pin H_I_size 10, Output_I_size 2

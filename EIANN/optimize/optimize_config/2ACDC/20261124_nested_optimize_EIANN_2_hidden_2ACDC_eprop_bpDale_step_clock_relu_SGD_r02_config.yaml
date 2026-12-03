@@ -69,7 +69,7 @@ bounds:
         - 0.01
         - 0.99
     tau: # voltage tau in substeps; 60 keeps ~78% per env step at forward_steps 15 (cue memory)
-        - 10.
+        - 1.
         - 100.
     trace_tau: # e-prop trace tau in env steps (trace_clock: step), separate from the voltage tau
         - 10.
@@ -150,4 +150,4 @@ x0:
     epsilon_decay: 0.9984025483962401
     gamma: 0.15056280945389777
     tau: 3.
-    trace_tau: 3. # = tau: the trace used the voltage tau before trace_tau was separate
+    trace_tau: 50. # = tau: the trace used the voltage tau before trace_tau was separate
