@@ -29,6 +29,7 @@ manuscript/
 
 EIANN/data/mnist
 EIANN/data/optimization_histories
+EIANN/data/cl_metrics_OLD
 
 ~$runs.xlsx
 

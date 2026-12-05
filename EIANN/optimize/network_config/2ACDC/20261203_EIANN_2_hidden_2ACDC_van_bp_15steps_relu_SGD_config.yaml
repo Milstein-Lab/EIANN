@@ -1,0 +1,74 @@
+# van_bp_relu_SGD's network (no E/I separation, no Dale's law, backprop on every projection) with the integration
+# dynamics of bpDale_15steps_relu_SGD: tau 3, forward_steps 15, backward_steps 15, so QLearning backpropagates
+# through every substep of the lap (23 x 15 substeps). Works with update_EIANN_config_2_hidden_2ACDC_van_bp_relu_SGD.
+
+layer_config:
+    Input:
+        E:
+            size: 5
+    H1:
+        E:
+            size: 100
+            activation: relu
+    H2:
+        E:
+            size: 100
+            activation: relu
+    Output:
+        E:
+            size: 2
+            activation: linear
+
+projection_config:
+    H1:
+        E:
+            Input:
+                E:
+                    weight_init: scaled_kaiming
+                    weight_init_args: !!python/tuple
+                        - 1.
+                    direction: F
+                    learning_rule: Backprop
+                    learning_rule_kwargs:
+                        learning_rate: 1.
+            H1:
+                E:
+                    weight_init: scaled_kaiming
+                    weight_init_args: !!python/tuple
+                        - 1.
+                    weight_constraint: no_autapses
+                    direction: R
+                    learning_rule: Backprop
+                    learning_rule_kwargs:
+                        learning_rate: 1.
+    H2:
+        E:
+            H1:
+                E:
+                    weight_init: scaled_kaiming
+                    weight_init_args: !!python/tuple
+                        - 1.
+                    direction: F
+                    learning_rule: Backprop
+                    learning_rule_kwargs:
+                        learning_rate: 1.
+    Output:
+        E:
+            H2:
+                E:
+                    weight_init: scaled_kaiming
+                    weight_init_args: !!python/tuple
+                        - 1.2
+                    direction: F
+                    learning_rule: Backprop
+                    learning_rule_kwargs:
+                        learning_rate: 1.
+
+training_kwargs:
+    tau: 3
+    forward_steps: 15
+    backward_steps: 15
+    persistent_state: True
+    learning_rate: 1.
+    verbose: False
+    optimizer: SGD

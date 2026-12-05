@@ -234,22 +234,22 @@ BTSP_CL_5_tasks_ELR_A:
     Output_I_size: 10.0
 
 van_bp_CL_5_tasks_SI:
-    # phase0_accuracy: 99.88614
-    # phase0_loss: 0.0020345175
-    # phase1_accuracy: 85.00172
-    # phase1_loss: 0.030937543
-    # phase2_accuracy: 67.73246
-    # phase2_loss: 0.047919095
-    # phase3_accuracy: 63.02291
-    # phase3_loss: 0.056362767
-    # phase4_accuracy: 51.836395
-    # phase4_loss: 0.06785694
-    H_learning_rate: 0.006526508982084813
-    Output_learning_rate: 0.00011194587884809156
-    si_lambda: 9.808349327917263
-    H1_init_weight_scale: 1.6813542885994908
-    H2_init_weight_scale: 1.5189609568308424
-    Output_init_weight_scale: 3.2245646702010733
+    # phase0_accuracy: 99.89198
+    # phase0_loss: 0.0026609935
+    # phase1_accuracy: 93.52638
+    # phase1_loss: 0.02171709
+    # phase2_accuracy: 77.79877
+    # phase2_loss: 0.041107815
+    # phase3_accuracy: 72.59701
+    # phase3_loss: 0.048945606
+    # phase4_accuracy: 63.034996
+    # phase4_loss: 0.05942894
+    H_learning_rate: 0.00022645278873157195
+    Output_learning_rate: 0.0014516145817364305
+    si_lambda: 247.43510292985596
+    H1_init_weight_scale: 0.16046712132239513
+    H2_init_weight_scale: 4.247151550000161
+    Output_init_weight_scale: 6.412248462709381
 
 van_bp_CL_5_tasks_EWC:
     # phase0_accuracy: 99.767395

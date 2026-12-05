@@ -484,6 +484,7 @@ def test_q_learning_epsilon_decays_every_episode():
     ('2ACDC', '20261112', 'BTSP_Continuous_15steps', OnlineQLearning, RandomSchedule, {'trace_clock': 'step'}),
     ('2ACDC', '20261112', 'BTSP_Eprop_15steps', OnlineQLearning, RandomSchedule, {'trace_clock': 'step'}),
     ('2ACDC', '20261112', 'bpDale_15steps_relu_SGD', QLearning, RandomSchedule, {}),
+    ('2ACDC', '20261203', 'van_bp_15steps_relu_SGD', QLearning, RandomSchedule, {}),
     ('2ACDC', '20261112', 'bpDale_frozenI_15steps_relu_SGD', QLearning, RandomSchedule, {}),
     ('2ACDC', '20261113', 'eprop_window_bpDale_relu_SGD', OnlineQLearning, RandomSchedule,
      {'trace_clock': 'step', 'accumulate_updates': True}),
